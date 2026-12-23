@@ -35,6 +35,7 @@ h2 { font-size: 1.05rem; font-weight: 650; }
 .btn-link { --bs-btn-color: var(--accent); --bs-btn-hover-color: var(--accent-dark); }
 .pagination { --bs-pagination-color: var(--accent); --bs-pagination-bg: #fff; --bs-pagination-hover-color: var(--accent-dark); --bs-pagination-active-bg: var(--accent); --bs-pagination-active-border-color: var(--accent); }
 .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+.list-group { --bs-list-group-bg: transparent; }
 .brand { color: var(--accent); font-weight: 750; letter-spacing: -.02em; }
 .card { --bs-card-bg: #fff; --bs-card-border-color: var(--line); --bs-card-border-radius: .6rem; }
 .table { --bs-table-bg: transparent; }
