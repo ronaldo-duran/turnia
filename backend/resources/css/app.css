@@ -84,7 +84,7 @@ h2 { font-size: 1.05rem; font-weight: 650; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .addendum { border-left: 3px solid var(--line); margin-bottom: 1rem; padding-left: .9rem; }
 details > summary { color: var(--accent); cursor: pointer; }
-.suggestions { box-shadow: var(--bs-box-shadow); left: 0; position: absolute; right: 0; top: 100%; z-index: 5; }
+.suggestions { --bs-list-group-bg: #fff; box-shadow: var(--bs-box-shadow); left: 0; position: absolute; right: 0; top: 100%; z-index: 5; }
 .slots { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 180px; overflow-y: auto; }
 
 .fc { --fc-border-color: var(--line); --fc-today-bg-color: #f0f6f4; --fc-now-indicator-color: #b8372b; --fc-button-bg-color: #fff; --fc-button-border-color: var(--line); --fc-button-text-color: var(--ink); --fc-button-hover-bg-color: var(--bs-body-bg); --fc-button-hover-border-color: var(--line); --fc-button-active-bg-color: var(--accent-soft); --fc-button-active-border-color: var(--accent); }
