@@ -20,6 +20,7 @@ x-backend: &backend
     DB_USERNAME: ${BACKEND_DB_USER:-turnia}
     DB_PASSWORD: ${BACKEND_DB_PASSWORD:?}
     REDIS_HOST: redis
+    AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?}
     SESSION_DRIVER: redis
     CACHE_STORE: redis
     QUEUE_CONNECTION: redis

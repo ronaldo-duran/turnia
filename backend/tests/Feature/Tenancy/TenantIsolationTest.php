@@ -49,7 +49,8 @@ class TenantIsolationTest extends TestCase
     {
         $modelTables = array_map(fn (array $m) => (new $m[0])->getTable(), iterator_to_array(self::tenantModels(), false));
         // users: looked up by email at login. professional_service: pivot, only reachable from scoped models.
-        $exempt = ['users', 'professional_service'];
+        // service_accounts: read during authentication, before a tenant is known.
+        $exempt = ['users', 'professional_service', 'service_accounts'];
 
         foreach (Schema::getTables(schema: 'public') as $table) {
             if (Schema::hasColumn($table['name'], 'tenant_id') && ! in_array($table['name'], $exempt, true)) {
