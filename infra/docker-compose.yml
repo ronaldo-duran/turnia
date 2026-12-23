@@ -108,7 +108,7 @@ services:
   agent:
     build: ../agent
     image: turnia-agent
-    environment:
+    environment: &agent-env
       BACKEND_URL: http://backend:8080
       AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?}
       DB_HOST: postgres
@@ -150,6 +150,40 @@ services:
       retries: 20
       start_period: 20s
     restart: unless-stopped
+
+  # `make eval` only: the same backend and agent, against the turnia_eval database.
+  backend-eval:
+    <<: *backend
+    profiles: [eval]
+    environment:
+      <<: *backend-env
+      DB_DATABASE: ${BACKEND_DB_NAME:-turnia}_eval
+      REDIS_DB: 2
+      REDIS_CACHE_DB: 3
+      NGINX_LISTEN_IP_PROTOCOL: ipv4
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/up"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    restart: "no"
+
+  agent-eval:
+    build: ../agent
+    image: turnia-agent
+    profiles: [eval]
+    # Set by `make eval`, so that the report belongs to whoever runs it.
+    user: ${EVAL_USER:-1000:1000}
+    environment:
+      <<: *agent-env
+      BACKEND_URL: http://backend-eval:8080
+      EVAL_DB_HOST: postgres
+      EVAL_DB_NAME: ${BACKEND_DB_NAME:-turnia}_eval
+      EVAL_DB_USER: ${BACKEND_DB_USER:-turnia}
+      EVAL_DB_PASSWORD: ${BACKEND_DB_PASSWORD:?}
+    entrypoint: ["python", "-m", "eval.run"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   chatwoot-postgres:
     image: pgvector/pgvector:pg16

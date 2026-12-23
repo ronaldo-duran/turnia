@@ -188,3 +188,9 @@ Formato ADR corto: contexto, decisión y consecuencias.
 **Decisión.** El backend entrega las citas próximas y las marca en la misma transacción, con `FOR UPDATE SKIP LOCKED`. Dos ejecuciones simultáneas no envían el mismo recordatorio. Si el envío falla, se libera.
 
 **Por qué no hay programador.** El comando es suficiente para mostrar el flujo, y cada despliegue ya tiene su cron. Queda como siguiente paso.
+
+## ADR-030: Evaluación con conversaciones completas y base de datos real
+
+**Contexto.** Probar solo la clasificación de intenciones no dice si la cita quedó bien agendada.
+**Decisión.** Cada escenario corre contra el backend y PostgreSQL reales, y el resultado se verifica en la base, no en lo que dice el agente. No se usa otro LLM como juez: todas las comprobaciones son exactas. La evaluación usa una base propia y se niega a escribir en una cuyo nombre no termine en `_eval`.
+**Consecuencias.** Un fallo es reproducible y no depende de la opinión de un modelo. A cambio, el tono de las respuestas no se mide. El proveedor `fake` sirve de referencia, pero su resultado no representa a un LLM. La evaluación no corre en CI porque con un modelo real cuesta dinero y varía.
