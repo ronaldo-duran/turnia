@@ -27,6 +27,7 @@ STOPWORDS = frozenset(
         "al",
         "algo",
         "ante",
+        "cerca",
         "con",
         "cual",
         "cuales",

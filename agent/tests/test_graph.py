@@ -74,6 +74,16 @@ async def test_a_question_while_confirming_keeps_the_confirmation_open(talk: Tal
     assert len(backend.appointments) == 1
 
 
+async def test_the_chosen_service_only_completes_questions_about_it(talk: Talk, backend: FakeBackend) -> None:
+    backend.add_contact(PHONE, "Marcela Duarte", "Luna")
+    send = talk(backend)
+    price = await say(send, "Quiero una vacunación", "¿cuánto cuesta?")
+    parking = await say(send, "¿hay parqueadero cerca?")
+
+    assert "20.000" in price.reply and "¿Seguimos con tu cita?" in price.reply
+    assert "parqueadero gratis" in parking.reply and "20.000" not in parking.reply
+
+
 async def test_a_slot_lost_at_the_last_moment_is_offered_again(talk: Talk, backend: FakeBackend) -> None:
     backend.add_contact(PHONE, "Marcela Duarte", "Luna")
     backend.fail_next_booking = "slot_unavailable"

@@ -1,8 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+import re
+
 from langgraph.runtime import Runtime
 
 from app.graph.state import JSON, Deps, State, say, turn_context
-from app.text import best_match, money
+from app.text import best_match, fold, money
+
+_ABOUT_A_SERVICE = re.compile(
+    r"\b(cuanto|cuesta|vale|precio|valor|cobran|dura|demora|tarda|incluye|preparacion|llevar)\b"
+)
 
 
 def catalog(context: JSON) -> list[str]:
@@ -23,7 +29,7 @@ async def faq_rag(state: State, runtime: Runtime[Deps]) -> JSON:
     services = state["tenant_context"]["services"]
     # "How much is it?" in the middle of a booking is about the chosen service.
     current = next((s["name"] for s in services if s["id"] == state.get("draft", {}).get("service_id")), None)
-    if current and not best_match(question, [s["name"] for s in services]):
+    if current and _ABOUT_A_SERVICE.search(fold(question)) and not best_match(question, [s["name"] for s in services]):
         question = f"{question} ({current})"
     passages = await deps.knowledge.search(state["tenant"], question, catalog(state["tenant_context"]))
     deps.tools.calls.append({"tool": "search_knowledge", "ok": True, "results": len(passages)})
