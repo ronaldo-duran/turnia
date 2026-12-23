@@ -7,12 +7,10 @@ Gracias por tu interés. Al contribuir aceptas que tu aporte se publique bajo [A
 Necesitas Docker con Compose v2, `make` y Git.
 
 ```bash
-cp .env.example .env
-```
-
-```bash
 make up
 ```
+
+La primera vez crea `.env` a partir de `.env.example`, con secretos locales aleatorios.
 
 ## Tests
 

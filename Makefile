@@ -2,13 +2,13 @@
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs ps config secrets
+.PHONY: help up down logs ps config secrets test test-backend
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 .env:
-	cp .env.example .env
+	@infra/scripts/init-env.sh
 
 up: .env ## Build and start the stack
 	$(COMPOSE) up -d --build --wait
@@ -24,6 +24,14 @@ ps: ## Service status
 
 config: .env ## Validate the compose file
 	$(COMPOSE) config --quiet
+
+test: test-backend ## Run every test suite
+
+BACKEND_RUN := $(COMPOSE) run --rm --no-deps -T --user root --entrypoint "" -v "$(CURDIR)/backend:/var/www/html" -e APP_ENV=testing
+
+test-backend: .env ## Backend tests, against the turnia_test database
+	$(COMPOSE) up -d --wait postgres
+	$(BACKEND_RUN) backend sh -c "composer install -q -n && php artisan test"
 
 secrets: ## Scan the full git history for secrets
 	docker run --rm -v "$(CURDIR):/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact
