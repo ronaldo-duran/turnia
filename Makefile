@@ -2,7 +2,7 @@
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down seed logs ps config secrets chatwoot-setup chatwoot-smoke reminders up-core reindex test test-backend test-agent api-docs
+.PHONY: help up down seed logs ps config secrets chatwoot-setup chatwoot-smoke reminders up-core reindex test test-backend test-agent eval api-docs
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -60,6 +60,15 @@ test-backend: .env ## Backend tests, against the turnia_test database
 test-agent: .env ## Agent tests, without network or keys
 	$(COMPOSE) build agent
 	docker run --rm --user root -v "$(CURDIR)/agent:/src:ro" -w /src -e PYTHONDONTWRITEBYTECODE=1 turnia-agent sh -c "cd /srv && uv sync -q --frozen && cd /src && python -m pytest -q -p no:cacheprovider"
+
+EVAL_RUN := EVAL_USER=$(shell id -u):$(shell id -g) $(COMPOSE) --profile eval
+
+eval: .env ## Evaluate the agent with the provider of .env (ARGS="--verbose --only <id>")
+	$(COMPOSE) up -d --wait postgres redis
+	$(EVAL_RUN) up -d --wait backend-eval
+	$(EVAL_RUN) exec -T backend-eval sh -c "php artisan migrate:fresh --seed --force -q && php artisan agent:token --from-env"
+	$(EVAL_RUN) run --rm -T --no-deps -v "$(CURDIR)/agent/eval:/srv/eval" agent-eval $(ARGS); \
+		status=$$?; $(EVAL_RUN) rm -sf backend-eval; exit $$status
 
 api-docs: .env ## Export the OpenAPI document of the agent API
 	$(BACKEND_RUN) -v "$(CURDIR)/docs/api:/docs" backend sh -c "composer install -q -n && php artisan scramble:export --path=/docs/openapi.json"
