@@ -1,0 +1,28 @@
+name: Reporte de error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Si es una vulnerabilidad, no la publiques aquí: sigue `SECURITY.md`. No pegues datos personales reales."
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasó y qué esperabas
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit o versión
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (sin secretos)
+      render: shell

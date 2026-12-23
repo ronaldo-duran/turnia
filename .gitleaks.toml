@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+title = "Turnia gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Documented placeholder values, never valid credentials"
+regexes = [
+  '''change-me-[a-z0-9-]+''',
+]
