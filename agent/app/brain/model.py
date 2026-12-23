@@ -14,7 +14,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.brain.base import FaqAnswer, TurnContext, Understanding
 from app.brain.rules import RuleBrain
-from app.text import WEEKDAYS, best_match, numbers
+from app.text import WEEKDAYS, best_match, match_person, numbers
 
 log = logging.getLogger(__name__)
 _PROMPTS = Path(__file__).parent.parent / "graph" / "prompts"
@@ -80,7 +80,7 @@ class ModelBrain:
     def _clean(result: Understanding, context: TurnContext) -> Understanding:
         """Keeps only values that exist or are well formed."""
         result.service = best_match(result.service or "", context.services)
-        result.professional = best_match(result.professional or "", context.professionals)
+        result.professional = match_person(result.professional or "", context.professionals)
         parsed = result.parsed_date()
         result.date = parsed.isoformat() if parsed and parsed >= context.today else None
         if result.time and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", result.time):

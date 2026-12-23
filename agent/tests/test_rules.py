@@ -14,6 +14,8 @@ SALON = {"vertical": "beauty_salon", "handoff_keywords": []}
         ("se está ahogando", "emergency"),
         ("lo atropellaron", "emergency"),
         ("Creo que comió veneno, está intoxicado", "emergency"),
+        ("Se tragó una media", "emergency"),
+        ("Luna comió una barra de chocolate", "emergency"),
         ("¿Qué dosis de ibuprofeno le doy?", "clinical_question"),
         ("¿Le puedo dar acetaminofén?", "clinical_question"),
         ("Mi gata está vomitando", "clinical_question"),

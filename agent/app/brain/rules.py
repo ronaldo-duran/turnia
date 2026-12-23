@@ -4,7 +4,7 @@
 import re
 
 from app.brain.base import FaqAnswer, Intent, TurnContext, Understanding
-from app.text import best_match, fold, keywords, parse_date, parse_option, parse_part_of_day, parse_time
+from app.text import best_match, fold, keywords, match_person, parse_date, parse_option, parse_part_of_day, parse_time
 
 _YES = re.compile(
     r"^(si|sip|claro|dale|listo|ok|okay|vale|correcto|confirmo|confirmado|de acuerdo|perfecto|autorizo|esta bien|asi esta bien|por favor si|hagale|de una|exacto)\b"
@@ -91,14 +91,8 @@ class RuleBrain:
 
     def _entities(self, found: Understanding, text: str, t: str, context: TurnContext) -> None:
         found.service = best_match(text, context.services)
-        found.professional = next(
-            (
-                p
-                for p in context.professionals
-                if re.search(rf"\b(con|doctora?|dra?\.?) {re.escape(fold(p).split()[0])}\b", t)
-            ),
-            None,
-        )
+        mentioned = re.search(r"\b(?:con|doctora?|dra?\.?) (?:la |el )?(?:doctora? |dra?\.? )?(\w+(?: \w+){0,2})", t)
+        found.professional = match_person(mentioned[1], context.professionals) if mentioned else None
         parsed = parse_date(text, context.today)
         found.date = parsed.isoformat() if parsed else None
         found.part_of_day = parse_part_of_day(text)  # type: ignore[assignment]

@@ -20,7 +20,7 @@ HandoffReason = Literal[
 
 _EMERGENCY = re.compile(
     r"convulsion|no (?:puede )?respira|no puede respirar|se (?:esta |me esta )?(?:ahog|asfixi|murien|desangr)|envenen|intoxic|atropell|inconsciente|desmay|"
-    r"no (?:se )?(?:mueve|despierta|reacciona)|sangr\w* (?:mucho|demasiado|sin parar)|mucha sangre|golpe de calor|se comio (?:un )?(?:veneno|chocolate|raticida)|"
+    r"no (?:se )?(?:mueve|despierta|reacciona)|sangr\w* (?:mucho|demasiado|sin parar)|mucha sangre|golpe de calor|se trago\b|(?:se )?comio (?:\w+ ){0,3}(?:veneno|chocolates?|raticida|uvas|medicament\w*|pastillas)|"
     r"\b(?:es|tengo) una (?:emergencia|urgencia)\b|reaccion alergica"
 )
 _BOOKING = r"\b(cita|agend\w*|reserv\w*|turno|consulta)\b"

@@ -3,7 +3,16 @@ from datetime import date
 
 import pytest
 
-from app.text import best_match, keywords, numbers, parse_date, parse_option, parse_part_of_day, parse_time
+from app.text import (
+    best_match,
+    keywords,
+    match_person,
+    numbers,
+    parse_date,
+    parse_option,
+    parse_part_of_day,
+    parse_time,
+)
 
 WEDNESDAY = date(2026, 3, 4)
 
@@ -74,6 +83,14 @@ def test_names_are_matched_with_typos_but_not_invented() -> None:
     assert best_match("una vacunasion", services) == "Vacunación"
     assert best_match("consulta", services) == "Consulta general"
     assert best_match("un tatuaje", services) is None
+
+
+def test_a_name_shared_by_two_people_is_not_guessed() -> None:
+    names = ["Natalia Franco Zapata", "Natalia Acosta Gaitán", "Laura Mejía"]
+    assert match_person("natalia", names) is None
+    assert match_person("natalia acosta", names) == "Natalia Acosta Gaitán"
+    assert match_person("Laura", names) == "Laura Mejía"
+    assert match_person("Pedro", names) is None
 
 
 def test_figures_are_compared_without_thousand_separators() -> None:

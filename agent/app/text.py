@@ -195,6 +195,15 @@ def best_match(query: str, names: list[str], threshold: float = 0.82) -> str | N
     return best[1] if best else None
 
 
+def match_person(query: str, names: list[str]) -> str | None:
+    """The person mentioned in the query. None if the name fits several: "Natalia" with two Natalias."""
+    words = set(re.findall(r"\w+", fold(query)))
+    scores = {name: sum(word in words for word in fold(name).split()) for name in names}
+    first_names = [name for name in names if fold(name).split()[0] in words]
+    best = [name for name in first_names if scores[name] == max(scores[n] for n in first_names)]
+    return best[0] if len(best) == 1 else None
+
+
 def _in_future(year: int, month: int, day: int, today: date) -> date | None:
     try:
         found = date(year, month, day)
