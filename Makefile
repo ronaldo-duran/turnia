@@ -2,7 +2,7 @@
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs ps config secrets test test-backend api-docs
+.PHONY: help up down seed logs ps config secrets test test-backend api-docs
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -16,6 +16,9 @@ up: .env ## Build and start the stack
 
 down: ## Stop the stack (keeps data)
 	$(COMPOSE) down
+
+seed: ## Load the demo data (does nothing if it is already there)
+	$(COMPOSE) exec -T backend php artisan db:seed --force
 
 logs: ## Follow logs
 	$(COMPOSE) logs -f --tail=100

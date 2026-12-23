@@ -102,3 +102,9 @@ Formato ADR corto: contexto, decisión y consecuencias.
 **Decisión.** El servidor envía y recibe horas sin zona (`2026-03-03T09:00:00`), ya convertidas a la zona del tenant. FullCalendar no convierte nada.
 
 **Por qué.** Quien mira el calendario desde otra zona debe ver la hora de la sede. Mover una cita pasa por el mismo `BookingService` que usa el agente, así que respeta horarios, ausencias y solapamientos. Si el servidor la rechaza, la cita vuelve a su lugar.
+
+## ADR-018: Datos de demostración sintéticos y reproducibles
+
+**Decisión.** Los seeders usan una semilla fija por negocio y fechas relativas a hoy. Son idempotentes y se niegan a correr con `APP_ENV=production`, porque la contraseña de demostración es pública. Faker no trae la configuración regional `es_CO` y caería en nombres en inglés, así que un proveedor propio aporta nombres comunes en Colombia, combinados al azar.
+
+**Consecuencia.** Cuatro números documentados tienen siempre la misma agenda: `+573995550001` y `+573995550002` en la veterinaria, `+573995550101` y `+573995550102` en el salón. Diagnósticos y fórmulas dicen de forma explícita que son datos de demostración.
