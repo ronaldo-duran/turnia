@@ -106,6 +106,8 @@ class ConcurrentBookingTest extends TestCase
         });
 
         $this->assertSame(1, $results['inserted'] ?? 0);
-        $this->assertSame(self::PROCESSES - 1, $results['23P01'] ?? 0);
+        // Inserts that wait for each other may end as a deadlock (40P01) instead of a violation (23P01). Both reject the row.
+        $this->assertSame(self::PROCESSES - 1, ($results['23P01'] ?? 0) + ($results['40P01'] ?? 0));
+        $this->assertSame(1, DB::table('appointments')->count());
     }
 }
