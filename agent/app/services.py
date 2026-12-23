@@ -14,6 +14,8 @@ from app.backend import BackendClient
 from app.brain.base import Brain
 from app.brain.model import ModelBrain
 from app.brain.rules import RuleBrain
+from app.channels.chatwoot import ChatwootChannel, Ledger
+from app.channels.chatwoot_client import ChatwootClient
 from app.config import Settings
 from app.conversation import Conversations
 from app.graph.build import build_graph
@@ -29,6 +31,7 @@ class Services:
     knowledge: VectorKnowledge
     conversations: Conversations
     pool: AsyncConnectionPool[Any]
+    chatwoot: ChatwootChannel | None = None
 
 
 def build_brain(settings: Settings) -> Brain:
@@ -68,14 +71,18 @@ async def open_services(settings: Settings) -> AsyncIterator[Services]:
         )
         await knowledge.setup()
         brain = build_brain(settings)
+        conversations = Conversations(build_graph(saver), brain, backend, knowledge, settings)
+        client = ChatwootClient(settings)
+        chatwoot = None
+        if settings.chatwoot_enabled:
+            ledger = Ledger(pool)
+            await ledger.setup()
+            secret = settings.chatwoot_webhook_secret.get_secret_value()
+            chatwoot = ChatwootChannel(client, backend, conversations, ledger, secret)
         try:
-            yield Services(
-                settings,
-                backend,
-                brain,
-                knowledge,
-                Conversations(build_graph(saver), brain, backend, knowledge, settings),
-                pool,
-            )
+            yield Services(settings, backend, brain, knowledge, conversations, pool, chatwoot)
         finally:
+            if chatwoot:
+                await chatwoot.drain()
+            await client.aclose()
             await backend.aclose()

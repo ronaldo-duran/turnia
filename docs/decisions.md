@@ -160,3 +160,31 @@ Formato ADR corto: contexto, decisión y consecuencias.
 **Por qué.** El chat no tiene login. Con el rango limitado, ni siquiera un despliegue mal configurado permite leer la conversación de un cliente real.
 
 **Traspaso.** Imita a Chatwoot: tras escalar, el agente calla hasta que se marca la conversación como resuelta.
+
+## ADR-026: Chatwoot como servicio aparte y dueño del turno
+
+**Versiones.** Chatwoot v4.21.0, imagen oficial sin modificar. La plantilla y la ventana de 24 horas se revisaron en la documentación de Meta en diciembre de 2026. La versión de Graph API la elige Chatwoot, no este proyecto.
+
+**Decisión.** El estado de la conversación en Chatwoot dice quién responde: el agente solo habla mientras está en `pending`. No se guarda una copia de ese dato.
+
+**Licencia.** No se copia código de Chatwoot. Se usa su API y sus webhooks, y corre en sus propios contenedores con su propia base y su propio Redis.
+
+## ADR-027: Una cuenta de Chatwoot por negocio, un solo bot
+
+**Decisión.** Cada negocio tiene su cuenta, así su personal no ve conversaciones de otros. El bot es global, con un token y un secreto que salen de `.env`. `channel_inboxes` relaciona el inbox con el negocio.
+
+**Token de usuario.** El token del bot solo alcanza a las conversaciones. Buscar y crear contactos para los recordatorios necesita el token de un usuario.
+
+## ADR-028: Webhook firmado, inmediato e idempotente
+
+**Decisión.** Se valida la firma HMAC sobre el cuerpo sin procesar, con cinco minutos de tolerancia. El webhook responde al instante y trabaja en segundo plano, porque Chatwoot espera cinco segundos. Cada id de mensaje se registra una vez en PostgreSQL, sin texto ni teléfono.
+
+**Si algo falla.** La conversación pasa a una persona. Un reinicio a mitad de un mensaje también: repetirlo podría agendar o responder dos veces.
+
+**Envíos.** Un mensaje saliente solo se reintenta si seguro no llegó.
+
+## ADR-029: Recordatorios reservados en el backend
+
+**Decisión.** El backend entrega las citas próximas y las marca en la misma transacción, con `FOR UPDATE SKIP LOCKED`. Dos ejecuciones simultáneas no envían el mismo recordatorio. Si el envío falla, se libera.
+
+**Por qué no hay programador.** El comando es suficiente para mostrar el flujo, y cada despliegue ya tiene su cron. Queda como siguiente paso.

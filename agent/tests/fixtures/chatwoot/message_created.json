@@ -1,0 +1,95 @@
+{
+  "account": {
+    "id": 1,
+    "name": "vet-demo"
+  },
+  "additional_attributes": {},
+  "content_attributes": {},
+  "content_type": "text",
+  "content": "¿tienen parqueadero?",
+  "conversation": {
+    "additional_attributes": {},
+    "anonymous_caller": false,
+    "can_reply": true,
+    "channel": "Channel::Whatsapp",
+    "contact_inbox": {
+      "source_id": "573995550001"
+    },
+    "id": 2,
+    "inbox_id": 1,
+    "messages": [],
+    "labels": [],
+    "meta": {
+      "sender": {
+        "additional_attributes": {},
+        "custom_attributes": {},
+        "email": null,
+        "id": 2,
+        "identifier": null,
+        "name": "Cliente simulado",
+        "phone_number": "+573995550001",
+        "thumbnail": "",
+        "blocked": false,
+        "contact_type": "lead",
+        "type": "contact",
+        "company_id": null
+      },
+      "assignee": null,
+      "assignee_type": null,
+      "team": {
+        "id": 1,
+        "name": "recepción",
+        "icon": "",
+        "icon_color": ""
+      },
+      "hmac_verified": false,
+      "participant_ids": []
+    },
+    "status": "pending",
+    "custom_attributes": {},
+    "snoozed_until": null,
+    "unread_count": 9,
+    "first_reply_created_at": null,
+    "priority": null,
+    "waiting_since": 0,
+    "agent_last_seen_at": 0,
+    "contact_last_seen_at": 0,
+    "last_activity_at": 1798053492,
+    "last_message_at": 1798053492.43281,
+    "timestamp": 1798053492,
+    "created_at": 1798053481,
+    "updated_at": 1798053492.48097,
+    "account": {
+      "id": 1,
+      "name": "vet-demo"
+    }
+  },
+  "created_at": "2026-12-23 19:18:11 UTC",
+  "id": 22,
+  "inbox": {
+    "id": 1,
+    "name": "Simulador"
+  },
+  "message_type": "incoming",
+  "private": false,
+  "sender": {
+    "account": {
+      "id": 1,
+      "name": "vet-demo"
+    },
+    "additional_attributes": {},
+    "avatar": "",
+    "custom_attributes": {},
+    "email": null,
+    "id": 2,
+    "identifier": null,
+    "name": "Cliente simulado",
+    "phone_number": "+573995550001",
+    "thumbnail": "",
+    "blocked": false,
+    "contact_type": "lead"
+  },
+  "source_id": null,
+  "status": "sent",
+  "event": "message_created"
+}

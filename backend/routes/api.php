@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use App\Http\Controllers\Agent\AppointmentController;
+use App\Http\Controllers\Agent\AppointmentReminderController;
 use App\Http\Controllers\Agent\AvailabilityController;
+use App\Http\Controllers\Agent\ChannelInboxController;
 use App\Http\Controllers\Agent\ContactController;
 use App\Http\Controllers\Agent\HandoffController;
 use App\Http\Controllers\Agent\KnowledgeDocumentController;
@@ -17,6 +19,9 @@ use Illuminate\Support\Facades\Route;
  * API for the agent. No route here may return clinical content:
  * AgentApiNeverExposesClinicalContentTest walks all of them.
  */
+Route::get('agent/channel-inboxes/{provider}/{inbox}', [ChannelInboxController::class, 'resolve'])
+    ->middleware(['auth:sanctum', 'throttle:agent']);
+
 Route::prefix('agent')->middleware(['auth:sanctum', SetTenantFromHeader::class, 'throttle:agent'])->group(function () {
     Route::get('tenant-context', TenantContextController::class);
 
@@ -37,6 +42,10 @@ Route::prefix('agent')->middleware(['auth:sanctum', SetTenantFromHeader::class, 
     Route::post('appointments/{appointment}/reschedule', [AppointmentController::class, 'reschedule'])->whereNumber('appointment');
     Route::post('appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])->whereNumber('appointment');
 
+    Route::post('appointments/claim-reminders', [AppointmentReminderController::class, 'claim']);
+    Route::post('appointments/{appointment}/release-reminder', [AppointmentReminderController::class, 'release'])->whereNumber('appointment');
+
+    Route::get('channel-inboxes', [ChannelInboxController::class, 'index']);
     Route::get('knowledge-documents', KnowledgeDocumentController::class);
     Route::post('handoffs', [HandoffController::class, 'store']);
 });

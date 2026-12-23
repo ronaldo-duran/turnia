@@ -2,7 +2,7 @@
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down seed logs ps config secrets reindex test test-backend test-agent api-docs
+.PHONY: help up down seed logs ps config secrets chatwoot-setup chatwoot-smoke reminders up-core reindex test test-backend test-agent api-docs
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -14,6 +14,16 @@ up: .env ## Build and start the stack
 	$(COMPOSE) up -d --build --wait
 	$(COMPOSE) exec -T backend php artisan agent:token --from-env
 
+up-core: .env ## Same, without Chatwoot: enough for the panel and the test chat
+	$(COMPOSE) up -d --build --wait postgres redis backend agent
+	$(COMPOSE) exec -T backend php artisan agent:token --from-env
+
+chatwoot-setup: ## Configure Chatwoot and link its inboxes (repeat it after adding an inbox)
+	infra/scripts/chatwoot-setup.sh
+
+chatwoot-smoke: ## Try the whole path through Chatwoot, without WhatsApp
+	$(COMPOSE) exec -T agent python - < agent/scripts/chatwoot_smoke.py
+
 down: ## Stop the stack (keeps data)
 	$(COMPOSE) down
 
@@ -24,6 +34,11 @@ TENANTS ?= vet-demo salon-demo
 
 reindex: ## Rebuild the knowledge index (TENANTS="slug1 slug2")
 	$(COMPOSE) exec -T agent python -m app.cli reindex $(TENANTS)
+
+HOURS ?= 24
+
+reminders: ## Send the reminders of the next appointments (TENANTS, HOURS)
+	$(COMPOSE) exec -T agent python -m app.cli reminders $(TENANTS) --hours $(HOURS)
 
 logs: ## Follow logs
 	$(COMPOSE) logs -f --tail=100

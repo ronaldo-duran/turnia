@@ -29,6 +29,30 @@ x-backend: &backend
     redis: { condition: service_healthy }
   restart: unless-stopped
 
+# Chatwoot is a separate service: its official image, unmodified, reached only through its API and webhooks.
+x-chatwoot: &chatwoot
+  image: chatwoot/chatwoot:v4.21.0
+  environment: &chatwoot-env
+    RAILS_ENV: production
+    NODE_ENV: production
+    INSTALLATION_ENV: docker
+    RAILS_LOG_TO_STDOUT: "true"
+    LOG_LEVEL: warn
+    SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:?}
+    FRONTEND_URL: ${CHATWOOT_URL:-http://localhost:3000}
+    DEFAULT_LOCALE: es
+    ENABLE_ACCOUNT_SIGNUP: "false"
+    POSTGRES_HOST: chatwoot-postgres
+    POSTGRES_USERNAME: postgres
+    POSTGRES_PASSWORD: ${CHATWOOT_DB_PASSWORD:?}
+    REDIS_URL: redis://chatwoot-redis:6379
+    REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD:?}
+    # The agent webhook lives in this private network.
+    SAFE_FETCH_ALLOW_PRIVATE_NETWORK: "true"
+  volumes:
+    - chatwoot_storage:/app/storage
+  restart: unless-stopped
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -102,6 +126,12 @@ services:
       EMBEDDINGS_API_KEY: ${EMBEDDINGS_API_KEY:-}
       EMBEDDINGS_BASE_URL: ${EMBEDDINGS_BASE_URL:-}
       RAG_MIN_SCORE: ${RAG_MIN_SCORE:-}
+      CHATWOOT_URL: http://chatwoot:3000
+      CHATWOOT_BOT_TOKEN: ${CHATWOOT_BOT_TOKEN:-}
+      CHATWOOT_WEBHOOK_SECRET: ${CHATWOOT_WEBHOOK_SECRET:-}
+      CHATWOOT_API_TOKEN: ${CHATWOOT_API_TOKEN:-}
+      WHATSAPP_REMINDER_TEMPLATE: ${WHATSAPP_REMINDER_TEMPLATE:-appointment_reminder}
+      WHATSAPP_TEMPLATE_LANGUAGE: ${WHATSAPP_TEMPLATE_LANGUAGE:-es_CO}
       CHAT_ENABLED: ${CHAT_ENABLED:-false}
       CHAT_TENANTS: ${CHAT_TENANTS:-vet-demo,salon-demo}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -121,5 +151,71 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  chatwoot-postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: chatwoot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${CHATWOOT_DB_PASSWORD:?}
+    volumes:
+      - chatwoot_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "chatwoot"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  chatwoot-redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD:?}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes:
+      - chatwoot_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  chatwoot:
+    <<: *chatwoot
+    environment:
+      <<: *chatwoot-env
+      # Read by infra/chatwoot/setup.rb.
+      CHATWOOT_ADMIN_EMAIL: ${CHATWOOT_ADMIN_EMAIL:-admin@example.com}
+      CHATWOOT_ADMIN_PASSWORD: ${CHATWOOT_ADMIN_PASSWORD:?}
+      CHATWOOT_API_TOKEN: ${CHATWOOT_API_TOKEN:?}
+      CHATWOOT_BOT_TOKEN: ${CHATWOOT_BOT_TOKEN:?}
+      CHATWOOT_WEBHOOK_SECRET: ${CHATWOOT_WEBHOOK_SECRET:?}
+      CHATWOOT_TENANTS: ${CHATWOOT_TENANTS:-vet-demo,salon-demo}
+      AGENT_WEBHOOK_URL: http://agent:8000/webhooks/chatwoot
+    entrypoint: ["docker/entrypoints/rails.sh"]
+    # Creates or migrates the database, then serves.
+    command: ["sh", "-c", "bundle exec rails db:chatwoot_prepare && exec bundle exec rails s -p 3000 -b 0.0.0.0"]
+    ports:
+      - "127.0.0.1:${CHATWOOT_PORT:-3000}:3000"
+    depends_on:
+      chatwoot-postgres: { condition: service_healthy }
+      chatwoot-redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 180s
+
+  chatwoot-sidekiq:
+    <<: *chatwoot
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+    depends_on:
+      # Its health check means that the database is migrated.
+      chatwoot: { condition: service_healthy }
+
 volumes:
+  chatwoot_postgres_data:
+  chatwoot_redis_data:
+  chatwoot_storage:
   postgres_data:

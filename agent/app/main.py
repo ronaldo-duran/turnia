@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.channels import chat
+from app.channels import chat, chatwoot
 from app.config import get_settings
 from app.services import open_services
 
@@ -18,10 +18,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     async with open_services(settings) as services:
         app.state.services = services
+        if services.chatwoot:
+            await services.chatwoot.recover()
         yield
 
 
 app = FastAPI(title="Turnia agent", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+if get_settings().chatwoot_enabled:
+    app.include_router(chatwoot.router)
 if get_settings().chat_enabled:
     app.include_router(chat.router)
 

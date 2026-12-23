@@ -48,6 +48,7 @@ class FakeBackend:
         self.appointments: list[JSON] = []
         self.shares: list[JSON] = []
         self.handoffs: list[JSON] = []
+        self.released: list[int] = []
         self.requests: list[tuple[str, str]] = []
         self.taken: set[str] = set()
         self.fail_next_booking: str | None = None
@@ -109,7 +110,7 @@ class FakeBackend:
         return found[: int(params.get("limit", 5))]
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
-        assert request.headers["X-Tenant"] == "test"
+        assert request.headers.get("X-Tenant") == "test" or "/channel-inboxes/" in request.url.path
         assert request.headers["Authorization"] == "Bearer secret"
         if self.down:
             return httpx.Response(503)
@@ -154,6 +155,10 @@ class FakeBackend:
                 "/knowledge-documents",
                 lambda q: [{"id": 1, "title": "Parqueadero", "content": "Hay parqueadero gratis para clientes."}],
             ),
+            ("GET", "/channel-inboxes/chatwoot/1", lambda q: {"tenant": "test", "team_id": "3"}),
+            ("GET", "/channel-inboxes", lambda q: [{"provider": "chatwoot", "inbox_id": "1", "account_id": "1"}]),
+            ("POST", "/appointments/claim-reminders", self._claim),
+            ("POST", r"/appointments/(\d+)/release-reminder", lambda id_, b: self.released.append(int(id_)) or {}),
             ("POST", "/handoffs", lambda b: self.handoffs.append(b) or {"id": 1, "status": "open"}),
         ]
 
@@ -191,6 +196,9 @@ class FakeBackend:
         service = next(s for s in self.context["services"] if s["id"] == body["service_id"])
         self.taken.add(body["starts_at"])
         return self._appointment(contact, subject, service, body["starts_at"])
+
+    def _claim(self, body: JSON) -> list[JSON]:
+        return [{"contact": self._owner(a["contact_id"]), "appointment": a} for a in self.appointments]
 
     def _change(self, id_: str, action: str, body: JSON) -> Any:
         appointment = next(

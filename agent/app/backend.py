@@ -48,7 +48,9 @@ class BackendClient:
     async def aclose(self) -> None:
         await self._http.aclose()
 
-    async def request(self, tenant: str, method: str, path: str, *, idempotent: bool = False, **kwargs: Any) -> Any:
+    async def request(
+        self, tenant: str | None, method: str, path: str, *, idempotent: bool = False, **kwargs: Any
+    ) -> Any:
         safe = method == "GET" or idempotent
 
         def should_retry(error: BaseException) -> bool:
@@ -57,6 +59,7 @@ class BackendClient:
                 safe and isinstance(error, (httpx.TransportError, _Retryable))
             )
 
+        headers = {"X-Tenant": tenant} if tenant else {}
         try:
             async for attempt in AsyncRetrying(
                 retry=retry_if_exception(should_retry),
@@ -65,7 +68,7 @@ class BackendClient:
                 reraise=True,
             ):
                 with attempt:
-                    response = await self._http.request(method, path, headers={"X-Tenant": tenant}, **kwargs)
+                    response = await self._http.request(method, path, headers=headers, **kwargs)
                     if response.status_code in (429, 502, 503, 504):
                         raise _Retryable(str(response.status_code))
         except (httpx.HTTPError, _Retryable, RetryError) as error:
@@ -76,7 +79,7 @@ class BackendClient:
     @staticmethod
     def _parse(response: httpx.Response) -> Any:
         if response.is_success:
-            return response.json()
+            return response.json() if response.content else None
         if response.status_code >= 500 or response.status_code == 401:
             log.error("backend failure: HTTP %s", response.status_code)
             raise BackendUnavailable(f"HTTP {response.status_code}")
@@ -97,3 +100,19 @@ class BackendClient:
     async def knowledge_documents(self, tenant: str) -> list[JSON]:
         documents: list[JSON] = await self.request(tenant, "GET", "/knowledge-documents")
         return documents
+
+    async def resolve_inbox(self, provider: str, inbox: int) -> JSON:
+        """The only call without a tenant: it is the one that finds it."""
+        channel: JSON = await self.request(None, "GET", f"/channel-inboxes/{provider}/{inbox}")
+        return channel
+
+    async def inboxes(self, tenant: str) -> list[JSON]:
+        channels: list[JSON] = await self.request(tenant, "GET", "/channel-inboxes")
+        return channels
+
+    async def claim_reminders(self, tenant: str, hours: int) -> list[JSON]:
+        due: list[JSON] = await self.request(tenant, "POST", "/appointments/claim-reminders", json={"hours": hours})
+        return due
+
+    async def release_reminder(self, tenant: str, appointment: int) -> None:
+        await self.request(tenant, "POST", f"/appointments/{appointment}/release-reminder", idempotent=True)

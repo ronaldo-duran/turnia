@@ -48,6 +48,15 @@ class Settings(BaseSettings):
     conversation_ttl_minutes: int = 360
     max_failed_attempts: int = 2
 
+    # Agent bot of Chatwoot. Without a token and a secret, the webhook does not exist.
+    chatwoot_url: str = "http://localhost:3000"
+    chatwoot_bot_token: SecretStr = SecretStr("")
+    chatwoot_webhook_secret: SecretStr = SecretStr("")
+    # Token of a user. Only the reminders need it, to look up and create contacts.
+    chatwoot_api_token: SecretStr = SecretStr("")
+    whatsapp_reminder_template: str = "appointment_reminder"
+    whatsapp_template_language: str = "es_CO"
+
     # Local test chat. It has no login: keep it off in any public deployment.
     chat_enabled: bool = False
     chat_tenants: str = "vet-demo,salon-demo"
@@ -60,6 +69,10 @@ class Settings(BaseSettings):
         if self.embeddings_provider != "hash" and not self.embeddings_model:
             raise ValueError("EMBEDDINGS_MODEL is required when EMBEDDINGS_PROVIDER is not 'hash'")
         return self
+
+    @property
+    def chatwoot_enabled(self) -> bool:
+        return bool(self.chatwoot_bot_token.get_secret_value() and self.chatwoot_webhook_secret.get_secret_value())
 
     def database_conninfo(self) -> str:
         return make_conninfo(
