@@ -31,16 +31,19 @@ h2 { font-size: 1.05rem; font-weight: 650; }
   --bs-btn-disabled-border-color: var(--accent);
 }
 .form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--accent); box-shadow: 0 0 0 .2rem rgb(17 103 90 / 18%); }
+.form-control, .form-select { background-color: #fff; }
+.btn-link { --bs-btn-color: var(--accent); --bs-btn-hover-color: var(--accent-dark); }
+.pagination { --bs-pagination-color: var(--accent); --bs-pagination-bg: #fff; --bs-pagination-hover-color: var(--accent-dark); --bs-pagination-active-bg: var(--accent); --bs-pagination-active-border-color: var(--accent); }
 .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
 .brand { color: var(--accent); font-weight: 750; letter-spacing: -.02em; }
-.card { --bs-card-border-color: var(--line); --bs-card-border-radius: .6rem; }
+.card { --bs-card-bg: #fff; --bs-card-border-color: var(--line); --bs-card-border-radius: .6rem; }
 .table { --bs-table-bg: transparent; }
 .table > :not(caption) > * > * { padding: .7rem 1rem; }
 .table thead th { font-size: .82rem; font-weight: 600; color: var(--bs-secondary-color); }
 .table tbody tr:last-child td { border-bottom: 0; }
 
 .shell { display: flex; min-height: 100vh; }
-.sidebar { background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; width: 250px; }
+.sidebar { background: #fff !important; border-right: 1px solid var(--line); display: flex; flex-direction: column; width: 250px; }
 .sidebar-brand { display: flex; flex-direction: column; padding: 1.1rem 1.25rem .5rem; }
 .sidebar-brand .brand { font-size: 1.35rem; }
 .sidebar nav { flex: 1; overflow-y: auto; padding: 0 .75rem 1rem; }
