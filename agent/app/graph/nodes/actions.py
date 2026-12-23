@@ -51,10 +51,12 @@ async def confirm_action(state: State, runtime: Runtime[Deps]) -> JSON:
         "understanding": u.model_dump(exclude_none=True),
     }
 
-    wants_other_time = bool(u.date or u.time or u.part_of_day or u.professional or u.service) and action["type"] in (
-        "book",
-        "reschedule",
-    )
+    # A model often repeats the service being booked. Only a different one is a change.
+    chosen = next((v["name"] for v in state["tenant_context"]["services"] if v["id"] == action.get("service_id")), None)
+    other_service = action["type"] == "book" and u.service not in (None, chosen)
+    wants_other_time = bool(u.date or u.time or u.part_of_day or u.professional or other_service) and action[
+        "type"
+    ] in ("book", "reschedule")
     if u.answer == "yes" and not (wants_other_time and u.intent == "reschedule"):
         return {**base, "pending_action": {**action, "evidence": text}, "failed_attempts": 0, "next": "execute_action"}
     if wants_other_time and u.intent != "faq":

@@ -26,6 +26,7 @@ _LITERAL = (
     "option",
     "professional",
     "answer",
+    "species",
     "recipient_name",
     "recipient_email",
     "recipient_phone",

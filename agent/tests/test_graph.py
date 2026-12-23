@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 from collections.abc import Callable
 
+from app.brain.base import Intent, TurnContext, Understanding
+from app.brain.rules import RuleBrain
 from app.conversation import Turn
 from tests.conftest import PHONE, Send
 from tests.fake_backend import FakeBackend
@@ -118,6 +120,30 @@ async def test_a_salon_customer_books_for_themselves(talk: Talk, salon: FakeBack
         "type": "self",
         "species": None,
     }
+
+
+class EchoBrain(RuleBrain):
+    """Fills in what the conversation already says, as real models do."""
+
+    async def understand(self, text: str, context: TurnContext) -> Understanding:
+        found = await super().understand(text, context)
+        if context.awaiting == "confirmation":
+            found.service, found.intent = "Vacunación", self.intent
+        return found
+
+    def __init__(self, intent: Intent):
+        self.intent = intent
+
+
+async def test_a_repeated_service_is_not_a_change(talk: Talk, backend: FakeBackend) -> None:
+    contact = backend.add_contact(PHONE, "Marcela Duarte", "Luna")
+    appointment = backend.add_appointment(contact)
+    await say(talk(backend, EchoBrain("reschedule")), "quiero mover mi cita para mañana a las 11", "sí")
+    assert "T11:00" in appointment["starts_at"]
+
+    before = len(backend.appointments)
+    await say(talk(backend, EchoBrain("book")), "Quiero una vacunación mañana a las 9", "dale")
+    assert len(backend.appointments) == before + 1
 
 
 async def test_rescheduling_and_cancelling_need_confirmation(talk: Talk, backend: FakeBackend) -> None:
