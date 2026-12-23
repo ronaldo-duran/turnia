@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: turnia
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      BACKEND_DB_NAME: ${BACKEND_DB_NAME:-turnia}
+      BACKEND_DB_USER: ${BACKEND_DB_USER:-turnia}
+      BACKEND_DB_PASSWORD: ${BACKEND_DB_PASSWORD:?}
+      AGENT_DB_NAME: ${AGENT_DB_NAME:-turnia_agent}
+      AGENT_DB_USER: ${AGENT_DB_USER:-turnia_agent}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      # The agent database is the last thing init.sh creates.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER && psql -U $$POSTGRES_USER -d $$AGENT_DB_NAME -c 'select 1' >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
