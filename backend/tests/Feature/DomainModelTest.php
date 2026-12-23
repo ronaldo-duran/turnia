@@ -63,6 +63,8 @@ class DomainModelTest extends TestCase
         $professional->services()->attach(Service::factory()->create());
 
         $this->assertSame(1, $professional->services()->count());
+        $this->assertTrue(Professional::whereHas('services')->exists());
+        $this->assertCount(1, Professional::with('services')->sole()->services);
         $this->assertDatabaseHas('professional_service', ['tenant_id' => $tenant->id, 'professional_id' => $professional->id]);
     }
 

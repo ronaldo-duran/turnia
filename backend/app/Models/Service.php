@@ -4,6 +4,7 @@
 
 namespace App\Models;
 
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
@@ -33,6 +34,6 @@ class Service extends TenantModel
     /** @return BelongsToMany<Professional, $this> */
     public function professionals(): BelongsToMany
     {
-        return $this->belongsToMany(Professional::class, 'professional_service')->withPivotValue('tenant_id', $this->tenant_id);
+        return $this->belongsToMany(Professional::class, 'professional_service')->withPivotValue('tenant_id', app(TenantContext::class)->require()->id);
     }
 }

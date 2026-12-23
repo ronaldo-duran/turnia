@@ -4,6 +4,7 @@
 
 namespace App\Models;
 
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,7 +38,7 @@ class Professional extends TenantModel
     /** @return BelongsToMany<Service, $this> */
     public function services(): BelongsToMany
     {
-        return $this->belongsToMany(Service::class, 'professional_service')->withPivotValue('tenant_id', $this->tenant_id);
+        return $this->belongsToMany(Service::class, 'professional_service')->withPivotValue('tenant_id', app(TenantContext::class)->require()->id);
     }
 
     /** @return HasMany<Schedule, $this> */
