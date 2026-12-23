@@ -44,3 +44,19 @@ Formato ADR corto: contexto, decisión y consecuencias.
 ## ADR-007: Dependencias mínimas en la imagen de PHP
 
 **Decisión.** El backend usa `serversideup/php:8.4-fpm-nginx`, que ya trae Nginx, PHP-FPM, `pdo_pgsql` y `redis`, corre sin root y ejecuta las migraciones al iniciar.
+
+## ADR-008: Historia clínica append-only, garantizada en PostgreSQL
+
+**Contexto.** En Colombia la historia clínica veterinaria es obligatoria, privada y está sometida a reserva (Ley 576 de 2000, art. 61).
+**Decisión.** Un registro firmado no se edita ni se borra. Lo impiden el modelo y *triggers* que cubren `UPDATE`, `DELETE` y `TRUNCATE`. Las correcciones van en `clinical_record_addenda`. La bitácora de accesos también es de solo inserción.
+**Consecuencias.** Ni un script con acceso a la base puede alterar una historia sin quitar antes el trigger. Un borrador sí se edita, pero solo por su autor.
+
+## ADR-009: Un único punto de entrada al contenido clínico
+
+**Decisión.** `ClinicalRecordService` y `ClinicalHistoryPdf` autorizan y escriben la bitácora antes de devolver contenido. Los controladores no consultan el modelo directamente.
+**Consecuencias.** Recepción y personal no ven nada clínico, ni siquiera el listado. El propietario lee, pero no escribe ni firma.
+
+## ADR-010: Envío a terceros con autorización literal y aprobación humana
+
+**Decisión.** La autorización guarda el texto exacto del responsable, el destinatario y el alcance. Un trigger impide cambiarlos después. El flujo es `requested → approved_by_clinic → sent`, o `rejected`, y solo `owner` y `vet` lo procesan. El PDF incluye únicamente registros firmados dentro del alcance autorizado.
+**Consecuencias.** El correo se envía de forma síncrona para no dejar el PDF en la cola de Redis.

@@ -11,4 +11,8 @@ return [
     'ServiceRecordType' => ['service' => 'Servicio', 'note' => 'Nota', 'other' => 'Otro'],
     'ReminderStatus' => ['pending' => 'Pendiente', 'sent' => 'Enviado', 'done' => 'Hecho'],
     'HandoffStatus' => ['open' => 'Abierto', 'resolved' => 'Resuelto'],
+    'ShareAuthorizationStatus' => ['requested' => 'Solicitada', 'approved_by_clinic' => 'Aprobada', 'sent' => 'Enviada', 'rejected' => 'Rechazada'],
+    'ShareChannel' => ['whatsapp' => 'WhatsApp', 'panel' => 'Panel'],
+    'ShareScope' => ['full' => 'Historia completa', 'range' => 'Rango de fechas'],
+    'ClinicalAccessAction' => ['list' => 'Listado', 'view' => 'Consulta', 'export' => 'Exportación', 'share' => 'Envío a tercero'],
 ];
