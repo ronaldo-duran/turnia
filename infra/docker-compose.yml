@@ -102,6 +102,8 @@ services:
       EMBEDDINGS_API_KEY: ${EMBEDDINGS_API_KEY:-}
       EMBEDDINGS_BASE_URL: ${EMBEDDINGS_BASE_URL:-}
       RAG_MIN_SCORE: ${RAG_MIN_SCORE:-}
+      CHAT_ENABLED: ${CHAT_ENABLED:-false}
+      CHAT_TENANTS: ${CHAT_TENANTS:-vet-demo,salon-demo}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "127.0.0.1:${AGENT_PORT:-8000}:8000"

@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.channels import chat
 from app.config import get_settings
 from app.services import open_services
 
@@ -21,6 +22,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Turnia agent", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+if get_settings().chat_enabled:
+    app.include_router(chat.router)
 
 
 @app.get("/health")

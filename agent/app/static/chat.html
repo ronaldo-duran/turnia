@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat de prueba · Turnia</title>
+<style>
+  :root { --ink: #17252a; --muted: #5c6b70; --accent: #11675a; --soft: #e3f0ec; --line: #dde3e1; --bg: #f5f7f6; }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; margin: 0; }
+  main { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 340px; height: 100dvh; margin: 0 auto; max-width: 1100px; padding: 1rem; }
+  section, aside { background: #fff; border: 1px solid var(--line); border-radius: .6rem; min-height: 0; }
+  section { display: flex; flex-direction: column; }
+  header { align-items: end; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .75rem; padding: .9rem 1rem; }
+  h1 { flex-basis: 100%; font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 0 0 .75rem; }
+  label { color: var(--muted); display: grid; font-size: .85rem; gap: .2rem; }
+  input, select, button { border: 1px solid var(--line); border-radius: .4rem; font: inherit; min-height: 2.6rem; padding: .3rem .7rem; }
+  input, select { background: #fff; color: var(--ink); }
+  button { background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { cursor: default; opacity: .55; }
+  :focus-visible { outline: 3px solid rgb(17 103 90 / 35%); outline-offset: 1px; }
+  #log { flex: 1; overflow-y: auto; padding: 1rem; }
+  .message { border-radius: .7rem; margin: 0 0 .6rem; max-width: 82%; overflow-wrap: anywhere; padding: .55rem .8rem; white-space: pre-line; width: fit-content; }
+  .customer { background: var(--soft); margin-left: auto; }
+  .agent { background: var(--bg); border: 1px solid var(--line); }
+  .event { color: var(--muted); font-size: .88rem; margin: 0 auto .6rem; text-align: center; }
+  form { border-top: 1px solid var(--line); display: flex; gap: .5rem; padding: .8rem 1rem; }
+  form input { flex: 1; min-width: 0; }
+  aside { overflow-y: auto; padding: 1rem; }
+  dl { display: grid; gap: .15rem; margin: 0 0 1rem; }
+  dt { color: var(--muted); font-size: .85rem; }
+  dd { margin: 0 0 .6rem; overflow-wrap: anywhere; white-space: pre-line; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .hint { color: var(--muted); font-size: .88rem; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; height: auto; } #log { height: 55dvh; flex: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <header>
+      <h1>Chat de prueba</h1>
+      <label>Negocio <select id="tenant"></select></label>
+      <label>Número simulado <input id="phone" list="phones" inputmode="tel" pattern="\+57399555\d{4}" value="+573995550001"></label>
+      <datalist id="phones"></datalist>
+    </header>
+    <div id="log" aria-live="polite"></div>
+    <form id="form">
+      <input id="text" aria-label="Mensaje" placeholder="Escribe como cliente" autocomplete="off" maxlength="2000" required>
+      <button class="primary" id="send">Enviar</button>
+    </form>
+  </section>
+  <aside>
+    <h2>Estado del grafo</h2>
+    <dl>
+      <dt>Intención</dt><dd id="s-intent">—</dd>
+      <dt>Nodo actual</dt><dd id="s-node">—</dd>
+      <dt>Recorrido</dt><dd id="s-trace">—</dd>
+      <dt>Herramientas usadas</dt><dd id="s-tools">—</dd>
+      <dt>Espera confirmación</dt><dd id="s-confirm">No</dd>
+      <dt>Escalado a una persona</dt><dd id="s-escalated">No</dd>
+      <dt>Resumen para el asesor</dt><dd id="s-summary">—</dd>
+    </dl>
+    <div class="actions">
+      <button type="button" id="resolve" disabled>Marcar resuelto</button>
+      <button type="button" id="reset">Borrar conversación</button>
+    </div>
+    <p class="hint">Cuando la conversación pasa a una persona, el agente no responde hasta que la marques como resuelta. En producción eso ocurre en Chatwoot.</p>
+  </aside>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const demo = {
+  'vet-demo': [['+573995550001', 'Marcela, con Luna y Simón'], ['+573995550002', 'Andrés, con Rocky'], ['+573995550099', 'Número nuevo']],
+  'salon-demo': [['+573995550101', 'Paola'], ['+573995550102', 'Diego'], ['+573995550199', 'Número nuevo']],
+};
+
+function add(kind, text) {
+  const p = document.createElement('p');
+  p.className = kind === 'event' ? 'event' : `message ${kind}`;
+  p.textContent = text;
+  $('log').append(p);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+async function post(path, body) {
+  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenant: $('tenant').value, phone: $('phone').value, ...body }) });
+  if (response.status === 422) throw new Error('Usa un número ficticio: +57 399 555 y cuatro cifras.');
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail ?? 'El agente no respondió.');
+  return response.status === 204 ? null : response.json();
+}
+
+function show(state) {
+  $('s-intent').textContent = state.intent ?? '—';
+  $('s-node').textContent = state.node ?? '—';
+  $('s-trace').textContent = state.trace?.join(' → ') || '—';
+  $('s-tools').textContent = state.tool_calls?.map((c) => c.tool + (c.ok ? '' : ` (${c.error ?? 'falló'})`)).join('\n') || '—';
+  $('s-confirm').textContent = state.awaiting_confirmation ? 'Sí' : 'No';
+  $('s-escalated').textContent = state.escalated ? `Sí${state.handoff_reason ? `: ${state.handoff_reason}` : ''}` : 'No';
+  $('s-summary').textContent = state.summary ?? '—';
+  $('resolve').disabled = !state.escalated;
+}
+
+function clear() { $('log').replaceChildren(); show({}); }
+
+function suggest() {
+  $('phones').replaceChildren(...(demo[$('tenant').value] ?? []).map(([value, label]) => Object.assign(document.createElement('option'), { value, label })));
+}
+
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const text = $('text').value.trim();
+  if (!text) return;
+  add('customer', text);
+  $('text').value = '';
+  $('send').disabled = true;
+  try {
+    const state = await post('/chat', { text });
+    show(state);
+    if (state.reply === null) add('event', 'La conversación la tiene una persona. El agente no responde.');
+    else add('agent', state.reply);
+  } catch (error) {
+    add('event', error.message);
+  }
+  $('send').disabled = false;
+  $('text').focus();
+});
+$('resolve').addEventListener('click', async () => { await post('/chat/resolve', {}); show({}); add('event', 'Conversación resuelta. El agente vuelve a responder.'); });
+$('reset').addEventListener('click', async () => { await post('/chat/reset', {}); clear(); });
+$('phone').addEventListener('change', clear);
+$('tenant').addEventListener('change', () => { suggest(); $('phone').value = demo[$('tenant').value]?.[0][0] ?? $('phone').value; clear(); });
+
+fetch('/chat/tenants').then((r) => r.json()).then((tenants) => {
+  $('tenant').replaceChildren(...tenants.map((t) => Object.assign(document.createElement('option'), { value: t.slug, textContent: t.name })));
+  suggest();
+  if (!tenants.length) add('event', 'No hay negocios cargados. Ejecuta make seed.');
+});
+</script>
+</body>
+</html>
