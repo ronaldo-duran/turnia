@@ -1,0 +1,46 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-only
+
+return [
+    'after' => 'El campo :attribute debe ser posterior a :date.',
+    'after_or_equal' => 'El campo :attribute debe ser igual o posterior a :date.',
+    'alpha_dash' => 'El campo :attribute solo admite letras, números y guiones.',
+    'array' => 'El campo :attribute no es válido.',
+    'before_or_equal' => 'El campo :attribute debe ser igual o anterior a :date.',
+    'between' => ['numeric' => 'El campo :attribute debe estar entre :min y :max.', 'string' => 'El campo :attribute debe tener entre :min y :max caracteres.', 'array' => 'El campo :attribute debe tener entre :min y :max elementos.'],
+    'boolean' => 'El campo :attribute debe ser sí o no.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'date' => 'El campo :attribute no es una fecha válida.',
+    'date_format' => 'El campo :attribute no tiene un formato válido.',
+    'decimal' => 'El campo :attribute debe ser un número con máximo :decimal decimales.',
+    'email' => 'El campo :attribute debe ser un correo válido.',
+    'enum' => 'La opción elegida en :attribute no es válida.',
+    'exists' => 'La opción elegida en :attribute no existe.',
+    'in' => 'La opción elegida en :attribute no es válida.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'lowercase' => 'El campo :attribute debe ir en minúsculas.',
+    'max' => ['numeric' => 'El campo :attribute no puede ser mayor que :max.', 'string' => 'El campo :attribute no puede superar :max caracteres.', 'array' => 'El campo :attribute no puede tener más de :max elementos.'],
+    'min' => ['numeric' => 'El campo :attribute debe ser al menos :min.', 'string' => 'El campo :attribute debe tener al menos :min caracteres.', 'array' => 'El campo :attribute debe tener al menos :min elementos.'],
+    'numeric' => 'El campo :attribute debe ser un número.',
+    'required' => 'El campo :attribute es obligatorio.',
+    'required_if' => 'El campo :attribute es obligatorio.',
+    'required_without' => 'Indica :attribute o :values.',
+    'string' => 'El campo :attribute debe ser texto.',
+    'timezone' => 'El campo :attribute debe ser una zona horaria válida.',
+    'unique' => 'Ya existe un registro con ese :attribute.',
+
+    'attributes' => [
+        'active' => 'activo', 'applied_at' => 'fecha de aplicación', 'buffer_minutes' => 'tiempo de preparación',
+        'cancellation_policy_hours' => 'horas para cancelar', 'contact_id' => 'contacto', 'content' => 'contenido', 'date' => 'fecha',
+        'description' => 'descripción', 'diagnosis' => 'diagnóstico', 'due_date' => 'fecha', 'duration_minutes' => 'duración', 'email' => 'correo',
+        'ends_at' => 'fin', 'evidence' => 'texto de la autorización', 'min_booking_notice_hours' => 'anticipación mínima', 'name' => 'nombre',
+        'next_due_at' => 'próxima dosis', 'occurred_at' => 'fecha', 'owner_email' => 'correo del dueño', 'owner_name' => 'nombre del dueño',
+        'owner_password' => 'contraseña del dueño', 'password' => 'contraseña', 'phone' => 'teléfono', 'price' => 'precio', 'professional_id' => 'profesional',
+        'reason_for_visit' => 'motivo de consulta', 'recipient_email' => 'correo del destinatario', 'recipient_name' => 'destinatario',
+        'recipient_phone' => 'teléfono del destinatario', 'role' => 'rol', 'schedules.*.end_time' => 'hora de fin', 'schedules.*.start_time' => 'hora de inicio',
+        'schedules.*.weekday' => 'día', 'service_id' => 'servicio', 'slug' => 'identificador', 'start' => 'inicio', 'starts_at' => 'inicio', 'status' => 'estado',
+        'subject_id' => 'perfil', 'summary' => 'resumen', 'timezone' => 'zona horaria', 'title' => 'título', 'treatment_plan' => 'plan de tratamiento',
+        'type' => 'tipo', 'vaccine_name' => 'vacuna', 'vertical' => 'tipo de negocio',
+    ],
+];

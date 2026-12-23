@@ -6,6 +6,7 @@ use App\Domain\DomainException;
 use App\Http\Middleware\SetTenantFromHeader;
 use App\Http\Middleware\SetTenantFromUser;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,7 +35,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Compact, stable errors: { "error": code, "message": text }.
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->is('api/*')) {
-                return null;
+                return match (true) {
+                    $e instanceof DomainException && $request->expectsJson() => response()->json(['error' => $e->errorCode, 'message' => $e->getMessage()], $e->status),
+                    $e instanceof DomainException => back()->withInput()->with('error', $e->getMessage()),
+                    // A row that others reference (RESTRICT foreign keys).
+                    $e instanceof QueryException && $request->isMethod('delete') && in_array($e->getCode(), ['23001', '23503'], true) => back()->with('error', 'No se puede eliminar porque tiene información asociada. Puedes desactivarlo.'),
+                    default => null,
+                };
             }
 
             return match (true) {
