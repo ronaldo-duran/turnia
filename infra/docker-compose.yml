@@ -81,5 +81,43 @@ services:
       retries: 30
       start_period: 20s
 
+  agent:
+    build: ../agent
+    image: turnia-agent
+    environment:
+      BACKEND_URL: http://backend:8080
+      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?}
+      DB_HOST: postgres
+      DB_NAME: ${AGENT_DB_NAME:-turnia_agent}
+      DB_USER: ${AGENT_DB_USER:-turnia_agent}
+      DB_PASSWORD: ${AGENT_DB_PASSWORD:?}
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-}
+      LLM_REPHRASE: ${LLM_REPHRASE:-true}
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-hash}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
+      EMBEDDINGS_API_KEY: ${EMBEDDINGS_API_KEY:-}
+      EMBEDDINGS_BASE_URL: ${EMBEDDINGS_BASE_URL:-}
+      RAG_MIN_SCORE: ${RAG_MIN_SCORE:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-8000}:8000"
+    extra_hosts:
+      # So that an Ollama running on the host is reachable.
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
 volumes:
   postgres_data:

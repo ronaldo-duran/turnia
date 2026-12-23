@@ -108,3 +108,47 @@ Formato ADR corto: contexto, decisión y consecuencias.
 **Decisión.** Los seeders usan una semilla fija por negocio y fechas relativas a hoy. Son idempotentes y se niegan a correr con `APP_ENV=production`, porque la contraseña de demostración es pública. Faker no trae la configuración regional `es_CO` y caería en nombres en inglés, así que un proveedor propio aporta nombres comunes en Colombia, combinados al azar.
 
 **Consecuencia.** Cuatro números documentados tienen siempre la misma agenda: `+573995550001` y `+573995550002` en la veterinaria, `+573995550101` y `+573995550102` en el salón. Diagnósticos y fórmulas dicen de forma explícita que son datos de demostración.
+
+## ADR-019: Grafo explícito en lugar de un agente ReAct
+
+**Decisión.** El modelo solo interpreta: convierte cada mensaje en datos (`Understanding`) y redacta. Qué herramienta se llama, con qué datos y en qué orden lo decide el código. Las transiciones permitidas están en una tabla (`EDGES`).
+
+**Por qué.** En un agente ReAct el modelo elige las herramientas, y un mensaje bien escrito puede convencerlo de saltarse un paso. Aquí `contact_id`, el teléfono y el tenant salen del estado, nunca del modelo. Además se puede probar sin LLM.
+
+**Costo.** Agregar una capacidad exige escribir un nodo.
+
+## ADR-020: Ninguna escritura sin confirmación
+
+**Decisión.** Los nodos de tarea preparan `pending_action`. `confirm_action` pausa con `interrupt()` y `execute_action` es el único que escribe. También se confirma el registro de un cliente nuevo, porque guarda datos personales.
+
+**Excepción.** El traspaso a una persona se registra sin preguntar: retrasarlo en una urgencia sería peor.
+
+**Detalles.** El «sí» del cliente crea la cita y la confirma, así la clínica no tiene que volver a preguntar. Una confirmación abierta caduca a las seis horas: un «sí» del día siguiente no agenda nada.
+
+## ADR-021: Reglas fijas antes del modelo
+
+**Decisión.** Urgencias, preguntas clínicas, quejas, cobros y petición de un asesor se detectan primero con expresiones regulares, en cada mensaje, también mientras se espera una confirmación. El modelo puede sumar casos con el campo `safety`, pero no puede quitar ninguno.
+
+**Por qué.** Son los casos en los que un error del modelo hace daño. Preferimos traspasos de más.
+
+## ADR-022: Proveedor `fake` y respaldo determinista
+
+**Decisión.** `Brain` tiene dos implementaciones: `ModelBrain` (Gemini, OpenAI, Anthropic u Ollama con `init_chat_model`) y `RuleBrain`, que usa reglas en español. La segunda sirve para las pruebas, para la demo sin claves y como respaldo si el proveedor falla.
+
+**Límite.** `RuleBrain` entiende frases habituales, no lenguaje libre. No sustituye a un modelo en producción.
+
+**Controles sobre el modelo.** Una respuesta con una cifra que no está en la evidencia se descarta. Un cambio de tono que altere cifras se descarta. Un servicio o profesional que no existe se ignora. Lo que las reglas leen literalmente en el mensaje (una fecha, «la primera», un «sí») prevalece sobre el modelo, y un día, una hora o un profesional que el cliente no mencionó se descarta.
+
+## ADR-023: RAG pequeño y siempre al día
+
+**Decisión.** Los documentos se parten por párrafos y se guardan en pgvector, dentro de la base del agente. Cada cinco minutos, al recibir una pregunta, el agente compara la firma de los documentos y reindexa si cambiaron. `make reindex` lo fuerza. Los precios y horarios vigentes se suman como evidencia desde la API.
+
+**Por qué.** Con pocas decenas de fragmentos por negocio, una búsqueda exacta basta y no hace falta un índice aproximado ni una cola. La dimensión del vector queda libre porque depende del proveedor de embeddings.
+
+**Límite.** Los embeddings `hash` comparan palabras, no significados. El umbral `RAG_MIN_SCORE` se debe ajustar con cada proveedor.
+
+## ADR-024: Un solo proceso del agente
+
+**Decisión.** Los mensajes de un mismo cliente se procesan en orden con un candado en memoria, así que el agente corre con un solo worker. Los checkpoints están en PostgreSQL y sobreviven a un reinicio.
+
+**Si hace falta escalar.** Cambiar el candado por un `pg_advisory_lock` sobre el `thread_id`.
