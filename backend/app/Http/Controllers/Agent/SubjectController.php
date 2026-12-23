@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Agent;
 
 use App\Domain\Clinical\ClinicalRecordService;
 use App\Enums\ReminderStatus;
+use App\Enums\ServiceRecordType;
 use App\Enums\Vertical;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Agent\ReminderResource;
@@ -76,7 +77,7 @@ final class SubjectController extends Controller
         return response()->json([
             'id' => $subject->id,
             'name' => $subject->name,
-            'services' => $subject->serviceRecords()->with('professional')->orderByDesc('occurred_at')->limit(5)->get()->map(fn (ServiceRecord $r) => [
+            'services' => $subject->serviceRecords()->with('professional')->where('type', ServiceRecordType::Service)->orderByDesc('occurred_at')->limit(5)->get()->map(fn (ServiceRecord $r) => [
                 'date' => LocalTime::local($r->occurred_at)->toDateString(),
                 'summary' => $r->summary,
                 'professional' => $r->professional->name,

@@ -6,6 +6,7 @@ namespace Tests\Feature\Agent;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\ReminderStatus;
+use App\Enums\ServiceRecordType;
 use App\Enums\SubjectType;
 use App\Enums\Vertical;
 use App\Models\Appointment;
@@ -178,6 +179,7 @@ class AgentApiTest extends TestCase
         $salon = $this->actingInTenant($this->makeTenant(['vertical' => Vertical::BeautySalon]));
         $client = Subject::factory()->create(['type' => SubjectType::Oneself]);
         ServiceRecord::factory()->create(['subject_id' => $client->id, 'summary' => 'Color', 'data' => ['formula' => '7.1']]);
+        ServiceRecord::factory()->create(['subject_id' => $client->id, 'summary' => 'Nota interna', 'type' => ServiceRecordType::Note, 'occurred_at' => now()]);
         $this->asAgent($salon)->getJson("/api/agent/subjects/{$client->id}/summary?contact_id={$client->contact_id}")->assertOk()
             ->assertJsonPath('services.0.summary', 'Color')->assertJsonMissingPath('vaccinations');
     }
