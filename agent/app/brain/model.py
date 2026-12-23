@@ -18,12 +18,25 @@ from app.text import WEEKDAYS, best_match, fold, match_person, numbers
 
 log = logging.getLogger(__name__)
 _PROMPTS = Path(__file__).parent.parent / "graph" / "prompts"
+# Fields that the rules only fill when the customer writes them.
+_LITERAL = (
+    "date",
+    "time",
+    "part_of_day",
+    "option",
+    "professional",
+    "answer",
+    "recipient_name",
+    "recipient_email",
+    "recipient_phone",
+)
+_MENTIONS_TODAY = re.compile(r"\b(hoy|ya|ahora|ahorita|pronto|antes posible)\b")
 _MENTIONS_A_DAY = re.compile(
-    r"\d|\b(hoy|manana|dias?|semanas?|mes|quincena|finde|fin de|proxim\w*|lunes|martes|mierc\w*|jueves|viernes"
+    r"\d|\b(hoy|manana|dias|semanas?|mes|quincena|finde|fin de|proxim\w*|lunes|martes|mierc\w*|jueves|viernes"
     r"|sabados?|domingos?|festivo|navidad|ano|ya|ahora|ahorita|pronto)\b"
 )
 _MENTIONS_AN_HOUR = re.compile(
-    r"\d|\b(mediodia|medio dia|hora|a las?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b"
+    r"\d|\b(mediodia|medio dia|tarde|temprano|noche|almuerzo|trabajo|hora|a las?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b"
 )
 
 
@@ -86,7 +99,7 @@ class ModelBrain:
             if not isinstance(result, Understanding):
                 raise TypeError("unstructured answer")
             facts = await self._fallback.understand(text, context)
-            return self._ground(self._clean(result, context), facts, text)
+            return self._ground(self._clean(result, context), facts, text, context)
 
         return await self._guarded("understand", call, lambda: self._fallback.understand(text, context))
 
@@ -105,17 +118,22 @@ class ModelBrain:
         return result
 
     @staticmethod
-    def _ground(result: Understanding, facts: Understanding, text: str) -> Understanding:
+    def _ground(result: Understanding, facts: Understanding, text: str, context: TurnContext) -> Understanding:
         """What the rules read literally in the message wins. The rest must have some basis in it.
 
         Small models fill every field: a professional nobody named, or a date for "the first one".
         """
-        for name in ("date", "time", "part_of_day", "option", "professional"):
+        for name in _LITERAL:
             if (value := getattr(facts, name)) is not None:
                 setattr(result, name, value)
         t = fold(text)
-        if facts.date is None and not _MENTIONS_A_DAY.search(t):
+        if facts.date is None and (
+            not _MENTIONS_A_DAY.search(t)
+            or (result.date == context.today.isoformat() and not _MENTIONS_TODAY.search(t))
+        ):
             result.date = None
+        if facts.part_of_day is None and not _MENTIONS_AN_HOUR.search(t):
+            result.part_of_day = None
         if facts.time is None and not _MENTIONS_AN_HOUR.search(t):
             result.time = None
         if facts.professional is None and result.professional and not _names(result.professional, t):

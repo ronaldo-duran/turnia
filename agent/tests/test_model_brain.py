@@ -68,6 +68,26 @@ async def test_a_day_only_the_model_understands_is_kept(context: TurnContext) ->
     assert u.date == "2099-01-05"
 
 
+async def test_a_literal_yes_is_never_lost(context: TurnContext) -> None:
+    u = await brain(Understanding(intent="cancel")).understand("sí, cancélala", context)
+
+    assert u.answer == "yes"
+
+
+async def test_today_is_not_assumed(context: TurnContext) -> None:
+    invented = Understanding(intent="reschedule", date=context.today.isoformat(), part_of_day="afternoon")
+    u = await brain(invented).understand("necesito cambiar mi cita para otro día", context)
+
+    assert (u.date, u.part_of_day) == (None, None)
+
+
+async def test_a_literal_recipient_is_kept(context: TurnContext) -> None:
+    text = "envíen la historia clínica a la Clínica Receptora, correo recibe@example.com"
+    u = await brain(Understanding(intent="record_share")).understand(text, context)
+
+    assert (u.recipient_name, u.recipient_email) == ("Clínica Receptora", "recibe@example.com")
+
+
 async def test_a_failing_model_falls_back_to_rules(context: TurnContext) -> None:
     b = brain(RuntimeError("rate limit"))
     u = await b.understand("quiero cancelar mi cita", context)
