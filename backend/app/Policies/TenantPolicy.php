@@ -24,4 +24,9 @@ final class TenantPolicy
     {
         return $user->isSuperadmin();
     }
+
+    public function delete(User $user, Tenant $tenant): bool
+    {
+        return $user->isSuperadmin();
+    }
 }

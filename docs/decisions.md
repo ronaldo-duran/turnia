@@ -88,3 +88,17 @@ Formato ADR corto: contexto, decisión y consecuencias.
 ## ADR-015: OpenAPI generado desde el código
 
 **Decisión.** Scramble infiere el documento de los controladores. Es una dependencia de desarrollo y el resultado se versiona en `docs/api/openapi.json` (`make api-docs`).
+
+## ADR-016: Panel propio con Blade, sin constructores de administración
+
+**Decisión.** Componentes Blade (`x-layouts.panel`, `x-field`, `x-status`…), Bootstrap 5 y JavaScript sin framework. El login es un controlador de treinta líneas con límite de intentos, en lugar de Breeze.
+
+**Por qué.** El panel tiene reglas poco comunes (contenido clínico oculto por rol, bitácora, calendario con disponibilidad) que un constructor obliga a rodear. Breeze Blade trae Tailwind y Alpine, y habría que quitarlos.
+
+**Consecuencia.** No hay recuperación de contraseña por correo: el dueño la restablece desde Equipo.
+
+## ADR-017: El calendario trabaja con la hora local del negocio
+
+**Decisión.** El servidor envía y recibe horas sin zona (`2026-03-03T09:00:00`), ya convertidas a la zona del tenant. FullCalendar no convierte nada.
+
+**Por qué.** Quien mira el calendario desde otra zona debe ver la hora de la sede. Mover una cita pasa por el mismo `BookingService` que usa el agente, así que respeta horarios, ausencias y solapamientos. Si el servidor la rechaza, la cita vuelve a su lugar.

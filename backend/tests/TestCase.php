@@ -16,6 +16,12 @@ abstract class TestCase extends BaseTestCase
 {
     use LazilyRefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
     /** @param array<string, mixed> $attributes */
     protected function makeTenant(array $attributes = []): Tenant
     {
