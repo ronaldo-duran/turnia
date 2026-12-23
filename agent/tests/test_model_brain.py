@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -45,6 +46,26 @@ async def test_values_that_do_not_exist_are_dropped(context: TurnContext) -> Non
     u = await brain(raw).understand("quiero vacunar a Luna", context)
 
     assert (u.service, u.professional, u.date, u.time) == ("Vacunación", None, None, None)
+
+
+async def test_details_the_customer_did_not_say_are_dropped(context: TurnContext) -> None:
+    invented = Understanding(intent="book", professional=context.professionals[0], date="2099-01-05", time="08:00")
+    u = await brain(invented).understand("la primera", context)
+
+    assert (u.option, u.professional, u.date, u.time) == (1, None, None, None)
+
+
+async def test_a_literal_date_wins_over_the_model(context: TurnContext) -> None:
+    wrong = Understanding(intent="book", date="2099-01-05")
+    u = await brain(wrong).understand("quiero una cita pasado mañana", context)
+
+    assert u.date == (context.today + timedelta(days=2)).isoformat()
+
+
+async def test_a_day_only_the_model_understands_is_kept(context: TurnContext) -> None:
+    u = await brain(Understanding(intent="book", date="2099-01-05")).understand("me sirve en la quincena", context)
+
+    assert u.date == "2099-01-05"
 
 
 async def test_a_failing_model_falls_back_to_rules(context: TurnContext) -> None:

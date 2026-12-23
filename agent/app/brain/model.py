@@ -14,10 +14,23 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.brain.base import FaqAnswer, TurnContext, Understanding
 from app.brain.rules import RuleBrain
-from app.text import WEEKDAYS, best_match, match_person, numbers
+from app.text import WEEKDAYS, best_match, fold, match_person, numbers
 
 log = logging.getLogger(__name__)
 _PROMPTS = Path(__file__).parent.parent / "graph" / "prompts"
+_MENTIONS_A_DAY = re.compile(
+    r"\d|\b(hoy|manana|dias?|semanas?|mes|quincena|finde|fin de|proxim\w*|lunes|martes|mierc\w*|jueves|viernes"
+    r"|sabados?|domingos?|festivo|navidad|ano|ya|ahora|ahorita|pronto)\b"
+)
+_MENTIONS_AN_HOUR = re.compile(
+    r"\d|\b(mediodia|medio dia|hora|a las?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b"
+)
+
+
+def _names(person: str, folded_text: str) -> bool:
+    """Accepts short forms such as "Nati" for Natalia."""
+    words = re.findall(r"\w{4,}", folded_text)
+    return any(part.startswith(word) for part in fold(person).split() for word in words)
 
 
 def load_prompt(name: str, context: TurnContext, **extra: str) -> str:
@@ -72,7 +85,8 @@ class ModelBrain:
             )
             if not isinstance(result, Understanding):
                 raise TypeError("unstructured answer")
-            return self._clean(result, context)
+            facts = await self._fallback.understand(text, context)
+            return self._ground(self._clean(result, context), facts, text)
 
         return await self._guarded("understand", call, lambda: self._fallback.understand(text, context))
 
@@ -88,6 +102,24 @@ class ModelBrain:
         for name in ("subject", "contact_name", "recipient_name", "recipient_email", "recipient_phone"):
             value = getattr(result, name)
             setattr(result, name, value.strip()[:120] or None if isinstance(value, str) else None)
+        return result
+
+    @staticmethod
+    def _ground(result: Understanding, facts: Understanding, text: str) -> Understanding:
+        """What the rules read literally in the message wins. The rest must have some basis in it.
+
+        Small models fill every field: a professional nobody named, or a date for "the first one".
+        """
+        for name in ("date", "time", "part_of_day", "option", "professional"):
+            if (value := getattr(facts, name)) is not None:
+                setattr(result, name, value)
+        t = fold(text)
+        if facts.date is None and not _MENTIONS_A_DAY.search(t):
+            result.date = None
+        if facts.time is None and not _MENTIONS_AN_HOUR.search(t):
+            result.time = None
+        if facts.professional is None and result.professional and not _names(result.professional, t):
+            result.professional = None
         return result
 
     async def answer(self, question: str, evidence: list[str], context: TurnContext) -> FaqAnswer:

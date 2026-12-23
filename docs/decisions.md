@@ -137,7 +137,7 @@ Formato ADR corto: contexto, decisión y consecuencias.
 
 **Límite.** `RuleBrain` entiende frases habituales, no lenguaje libre. No sustituye a un modelo en producción.
 
-**Controles sobre el modelo.** Una respuesta con una cifra que no está en la evidencia se descarta. Un cambio de tono que altere cifras se descarta. Un servicio o profesional que no existe se ignora.
+**Controles sobre el modelo.** Una respuesta con una cifra que no está en la evidencia se descarta. Un cambio de tono que altere cifras se descarta. Un servicio o profesional que no existe se ignora. Lo que las reglas leen literalmente en el mensaje (una fecha, «la primera») prevalece sobre el modelo, y un día, una hora o un profesional que el cliente no mencionó se descarta.
 
 ## ADR-023: RAG pequeño y siempre al día
 
