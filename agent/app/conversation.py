@@ -132,6 +132,13 @@ class Conversations:
         values: JSON = snapshot.values
         return values
 
+    async def is_escalated(self, tenant: str, phone: str) -> bool:
+        return bool((await self.state(tenant, phone)).get("escalate"))
+
+    async def set_escalated(self, tenant: str, phone: str, escalated: bool) -> None:
+        """For channels without their own notion of who has the conversation."""
+        await self._graph.aupdate_state(self._config(tenant, phone), {"escalate": escalated}, as_node="respond")
+
     async def forget(self, tenant: str, phone: str) -> None:
         checkpointer = self._graph.checkpointer
         if checkpointer and not isinstance(checkpointer, bool):

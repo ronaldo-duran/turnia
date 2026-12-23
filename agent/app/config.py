@@ -48,7 +48,9 @@ class Settings(BaseSettings):
     conversation_ttl_minutes: int = 360
     max_failed_attempts: int = 2
 
-    chat_enabled: bool = True
+    # Local test chat. It has no login: keep it off in any public deployment.
+    chat_enabled: bool = False
+    chat_tenants: str = "vet-demo,salon-demo"
     log_level: str = "INFO"
 
     @model_validator(mode="after")

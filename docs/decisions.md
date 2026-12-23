@@ -152,3 +152,11 @@ Formato ADR corto: contexto, decisión y consecuencias.
 **Decisión.** Los mensajes de un mismo cliente se procesan en orden con un candado en memoria, así que el agente corre con un solo worker. Los checkpoints están en PostgreSQL y sobreviven a un reinicio.
 
 **Si hace falta escalar.** Cambiar el candado por un `pg_advisory_lock` sobre el `thread_id`.
+
+## ADR-025: Chat de prueba separado de los canales reales
+
+**Decisión.** `POST /chat` y su página usan el mismo grafo que WhatsApp, pero solo aceptan números del rango ficticio `+57 399 555 xxxx`. Se activan con `CHAT_ENABLED` y el puerto se publica solo en `localhost`.
+
+**Por qué.** El chat no tiene login. Con el rango limitado, ni siquiera un despliegue mal configurado permite leer la conversación de un cliente real.
+
+**Traspaso.** Imita a Chatwoot: tras escalar, el agente calla hasta que se marca la conversación como resuelta.
