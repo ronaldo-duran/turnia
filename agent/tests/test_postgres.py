@@ -8,7 +8,9 @@ from collections.abc import AsyncIterator
 import psycopg
 import pytest
 import respx
+from psycopg_pool import AsyncConnectionPool
 
+from app.channels.chatwoot import Incoming, Ledger
 from app.config import Settings
 from app.services import open_services
 from tests.conftest import PHONE
@@ -64,3 +66,18 @@ async def test_a_confirmation_survives_a_restart(
         await services.conversations.handle("test", PHONE, "sí")
 
     assert len(backend.appointments) == 1
+
+
+async def test_the_ledger_takes_each_message_once(settings: Settings) -> None:
+    async with AsyncConnectionPool(settings.database_conninfo(), open=False) as pool:
+        ledger = Ledger(pool)
+        await ledger.setup()
+        first, second = (Incoming(i, account=1, inbox=1, conversation=i, phone=None, text="") for i in (1, 2))
+
+        assert await ledger.take(first)
+        assert not await ledger.take(first)
+        assert await ledger.take(second)
+        await ledger.finish(1)
+
+        assert await ledger.interrupted() == [(1, 2)]
+        assert await ledger.interrupted() == []

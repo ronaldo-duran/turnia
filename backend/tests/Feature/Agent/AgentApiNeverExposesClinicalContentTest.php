@@ -36,7 +36,8 @@ class AgentApiNeverExposesClinicalContentTest extends TestCase
         $share = app(RecordShareService::class)->request($subject, $subject->contact, ['recipient_name' => 'X', 'recipient_email' => 'x@example.com', 'evidence' => 'Sí'], ShareChannel::Whatsapp);
         $this->asAgent($tenant);
 
-        $values = ['phone' => $subject->contact->phone, 'contact' => $subject->contact_id, 'subject' => $subject->id, 'shareRequest' => $share->id];
+        $values = ['provider' => 'chatwoot', 'inbox' => '7', 'phone' => $subject->contact->phone, 'contact' => $subject->contact_id, 'subject' => $subject->id, 'shareRequest' => $share->id];
+        $this->artisan('channel:link', ['tenant' => $subject->tenant->slug, 'inbox' => '7'])->assertSuccessful();
         $routes = collect(Router::getRoutes()->getRoutes())->filter(fn (Route $r) => str_starts_with($r->uri(), 'api/agent') && in_array('GET', $r->methods(), true));
         $this->assertGreaterThanOrEqual(7, $routes->count());
 

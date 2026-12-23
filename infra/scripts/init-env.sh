@@ -12,6 +12,8 @@ umask 077
 while IFS= read -r line; do
   case "$line" in
     *=change-me-app-key) echo "${line%%=*}=base64:$(head -c 32 /dev/urandom | base64 | tr -d '\n')" ;;
+    # Chatwoot asks for upper and lower case, a number and a symbol.
+    *=change-me-chatwoot-admin) echo "${line%%=*}=Aa1-$(random_hex)" ;;
     [!#]*=change-me-*) echo "${line%%=*}=$(random_hex)" ;;
     *) echo "$line" ;;
   esac

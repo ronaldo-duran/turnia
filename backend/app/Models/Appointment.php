@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property AppointmentSource $source
  * @property string|null $notes
  * @property string|null $cancelled_reason
+ * @property CarbonImmutable|null $reminder_sent_at
  * @property-read Contact $contact
  * @property-read Subject $subject
  * @property-read Professional $professional
@@ -29,13 +30,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Appointment extends TenantModel
 {
-    protected $fillable = ['contact_id', 'subject_id', 'professional_id', 'service_id', 'starts_at', 'ends_at', 'status', 'source', 'notes', 'cancelled_reason'];
+    protected $fillable = ['contact_id', 'subject_id', 'professional_id', 'service_id', 'starts_at', 'ends_at', 'status', 'source', 'notes', 'cancelled_reason', 'reminder_sent_at'];
 
     protected function casts(): array
     {
         return [
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
+            'reminder_sent_at' => 'immutable_datetime',
             'status' => AppointmentStatus::class,
             'source' => AppointmentSource::class,
         ];

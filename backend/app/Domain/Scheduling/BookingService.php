@@ -64,6 +64,7 @@ final readonly class BookingService
                 'professional_id' => $professional->id,
                 'starts_at' => $startsAt,
                 'ends_at' => $startsAt->addMinutes($appointment->service->duration_minutes),
+                'reminder_sent_at' => null,
             ]);
 
             return $appointment->unsetRelation('professional');
