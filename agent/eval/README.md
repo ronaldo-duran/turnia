@@ -38,5 +38,6 @@ Un escenario se supera solo si cumple todo. Después de un traspaso la conversac
 
 - `fake` no es un LLM: son reglas en español. Sirve como referencia y para detectar regresiones sin costo. Quien escribió las reglas también escribió los escenarios, así que su porcentaje no predice qué pasaría con clientes reales.
 - La categoría de lenguaje coloquial muestra lo que las reglas no cubren.
+- `gemma3:4b` es un modelo pequeño que corrió en CPU, con temperatura 0. Es un piso, no una recomendación. Sus primeras corridas revelaron errores del agente que ya se corrigieron, así que estos escenarios ya no son una prueba a ciegas para él.
 - Un modelo puede dar resultados distintos en cada corrida. Para elegir uno, repite la evaluación varias veces y agrega conversaciones propias.
 - Las reglas de seguridad y la confirmación no dependen del modelo. Por eso esas categorías deberían ser altas con cualquier proveedor.
