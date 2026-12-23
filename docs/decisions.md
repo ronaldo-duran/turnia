@@ -73,3 +73,18 @@ Formato ADR corto: contexto, decisión y consecuencias.
 - El servicio debe terminar dentro del horario. El *buffer* puede pasar de la hora de cierre, porque solo protege la siguiente cita.
 - La anticipación mínima y la política de cancelación obligan al cliente, no al personal.
 - "Mañana" es antes de las 12:00 y "tarde" es desde las 12:00, en la zona del tenant.
+
+## ADR-013: Token de servicio más `X-Tenant`
+
+**Decisión.** El agente se autentica con un token de Sanctum que pertenece a una `ServiceAccount`, no a un usuario. Esa cuenta puede servir a todos los tenants o limitarse a uno. `X-Tenant` indica para quién es la llamada y el token decide si está permitido.
+**Consecuencias.** El token del agente no abre el panel y no tiene rol. Se rota con `php artisan agent:token`.
+
+## ADR-014: La API del agente exige `contact_id` y responde 404
+
+**Contexto.** Los LLM pueden ser manipulados, así que la autorización no puede depender del prompt.
+**Decisión.** Toda ruta sobre una mascota o una cita exige `contact_id` y el backend comprueba la propiedad. Si no coincide, responde 404, porque un 403 confirmaría que el registro existe. El agente toma `contact_id` del teléfono verificado, nunca del texto del usuario.
+**Consecuencias.** Un test recorre todas las rutas `GET` de la API con una historia clínica marcada y falla si el contenido aparece en alguna respuesta. La única información derivada es la fecha de la última consulta.
+
+## ADR-015: OpenAPI generado desde el código
+
+**Decisión.** Scramble infiere el documento de los controladores. Es una dependencia de desarrollo y el resultado se versiona en `docs/api/openapi.json` (`make api-docs`).

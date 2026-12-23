@@ -2,7 +2,7 @@
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs ps config secrets test test-backend
+.PHONY: help up down logs ps config secrets test test-backend api-docs
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -12,6 +12,7 @@ help: ## Show available commands
 
 up: .env ## Build and start the stack
 	$(COMPOSE) up -d --build --wait
+	$(COMPOSE) exec -T backend php artisan agent:token --from-env
 
 down: ## Stop the stack (keeps data)
 	$(COMPOSE) down
@@ -32,6 +33,9 @@ BACKEND_RUN := $(COMPOSE) run --rm --no-deps -T --user root --entrypoint "" -v "
 test-backend: .env ## Backend tests, against the turnia_test database
 	$(COMPOSE) up -d --wait postgres
 	$(BACKEND_RUN) backend sh -c "composer install -q -n && php artisan test"
+
+api-docs: .env ## Export the OpenAPI document of the agent API
+	$(BACKEND_RUN) -v "$(CURDIR)/docs/api:/docs" backend sh -c "composer install -q -n && php artisan scramble:export --path=/docs/openapi.json"
 
 secrets: ## Scan the full git history for secrets
 	docker run --rm -v "$(CURDIR):/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact

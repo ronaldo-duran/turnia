@@ -5,6 +5,7 @@
 namespace Tests;
 
 use App\Enums\UserRole;
+use App\Models\ServiceAccount;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
@@ -35,6 +36,16 @@ abstract class TestCase extends BaseTestCase
         $user->save();
 
         return $user;
+    }
+
+    /** Authenticate as the agent, for one tenant. */
+    protected function asAgent(Tenant $tenant, ?Tenant $restrictedTo = null): static
+    {
+        $account = ServiceAccount::create(['name' => 'agent-'.uniqid(), 'tenant_id' => $restrictedTo?->id]);
+
+        return $this->withToken($account->createToken('test', [ServiceAccount::ABILITY])->plainTextToken)
+            ->withHeader('X-Tenant', $tenant->slug)
+            ->withHeader('Accept', 'application/json');
     }
 
     /**
