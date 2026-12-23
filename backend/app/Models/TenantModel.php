@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Base for every tenant-owned model.
  *
+ * @property int $tenant_id
+ * @property-read Tenant $tenant
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */

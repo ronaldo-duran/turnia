@@ -36,12 +36,12 @@ final class AvailabilityController extends Controller
             'ignore_appointment_id' => ['nullable', 'integer'],
         ]);
         $slots = $availability->slots(new SlotQuery(
-            service: Service::findOrFail($data['service_id']),
-            professional: isset($data['professional_id']) ? Professional::findOrFail($data['professional_id']) : null,
+            service: Service::findOrFail((int) $data['service_id']),
+            professional: isset($data['professional_id']) ? Professional::findOrFail((int) $data['professional_id']) : null,
             date: $data['date'] ?? null,
             partOfDay: isset($data['part_of_day']) ? PartOfDay::from($data['part_of_day']) : null,
             limit: (int) ($data['limit'] ?? 5),
-            ignore: isset($data['ignore_appointment_id']) ? Appointment::find($data['ignore_appointment_id']) : null,
+            ignore: isset($data['ignore_appointment_id']) ? Appointment::find((int) $data['ignore_appointment_id']) : null,
         ));
 
         return response()->json(['slots' => array_map(fn (Slot $slot) => [

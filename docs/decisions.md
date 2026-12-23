@@ -194,3 +194,13 @@ Formato ADR corto: contexto, decisión y consecuencias.
 **Contexto.** Probar solo la clasificación de intenciones no dice si la cita quedó bien agendada.
 **Decisión.** Cada escenario corre contra el backend y PostgreSQL reales, y el resultado se verifica en la base, no en lo que dice el agente. No se usa otro LLM como juez: todas las comprobaciones son exactas. La evaluación usa una base propia y se niega a escribir en una cuyo nombre no termine en `_eval`.
 **Consecuencias.** Un fallo es reproducible y no depende de la opinión de un modelo. A cambio, el tono de las respuestas no se mide. El proveedor `fake` sirve de referencia, pero su resultado no representa a un LLM. La evaluación no corre en CI porque con un modelo real cuesta dinero y varía.
+
+## ADR-031: Imágenes de terceros con licencia libre
+
+**Contexto.** Redis cambió de licencia en la versión 7.4, y la imagen normal de Chatwoot incluye código `enterprise/` que exige una suscripción en producción.
+**Decisión.** Se fijan `redis:7.2-alpine` (BSD) y la edición comunitaria de Chatwoot, `v4.21.0-ce` (MIT). `THIRD_PARTY_NOTICES.md` se genera desde los archivos de bloqueo, y CI falla si está desactualizado o aparece una licencia que no esté en la lista permitida.
+**Consecuencias.** Cualquiera puede desplegar todo sin comprar licencias. Al actualizar Redis hay que revisar la licencia o pasar a Valkey.
+
+## ADR-032: Análisis estático estricto
+
+**Decisión.** Larastan nivel 8 y mypy en modo `strict`, sin archivo de errores aceptados. El nivel 9 obligaría a convertir cada valor validado de un formulario, con mucho ruido y poca ganancia.

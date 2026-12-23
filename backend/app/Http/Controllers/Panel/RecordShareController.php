@@ -35,6 +35,7 @@ final class RecordShareController extends Controller
     public function store(Request $request, Subject $subject): RedirectResponse
     {
         Gate::authorize('create', RecordShareAuthorization::class);
+        /** @var array{recipient_name: string, recipient_email?: string|null, recipient_phone?: string|null, scope: string, scope_from?: string|null, scope_to?: string|null, evidence: string} $data */
         $data = $request->validate([
             'recipient_name' => ['required', 'string', 'max:160'],
             'recipient_email' => ['nullable', 'required_without:recipient_phone', 'email'],

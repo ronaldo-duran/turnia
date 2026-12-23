@@ -19,16 +19,16 @@ trait OwnedByContact
     {
         $data = $request->validate(['contact_id' => ['required', 'integer']]);
 
-        return Contact::findOrFail($data['contact_id']);
+        return Contact::findOrFail((int) $data['contact_id']);
     }
 
     protected function ownedSubject(Request $request, int|string $subjectId): Subject
     {
-        return $this->owner($request)->subjects()->findOrFail($subjectId);
+        return $this->owner($request)->subjects()->findOrFail((int) $subjectId);
     }
 
     protected function ownedAppointment(Request $request, int|string $appointmentId): Appointment
     {
-        return $this->owner($request)->appointments()->findOrFail($appointmentId);
+        return $this->owner($request)->appointments()->findOrFail((int) $appointmentId);
     }
 }

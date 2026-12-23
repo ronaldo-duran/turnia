@@ -67,8 +67,8 @@ final class AppointmentController extends Controller
             'date' => ['required', 'date_format:Y-m-d'],
         ]);
         $slots = $availability->slots(new SlotQuery(
-            Service::findOrFail($data['service_id']),
-            isset($data['professional_id']) ? Professional::findOrFail($data['professional_id']) : null,
+            Service::findOrFail((int) $data['service_id']),
+            isset($data['professional_id']) ? Professional::findOrFail((int) $data['professional_id']) : null,
             $data['date'],
             limit: 100,
             enforceNotice: false,
@@ -93,9 +93,9 @@ final class AppointmentController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
         $appointment = $this->booking->book(
-            Subject::findOrFail($data['subject_id']),
-            Service::findOrFail($data['service_id']),
-            Professional::findOrFail($data['professional_id']),
+            Subject::findOrFail((int) $data['subject_id']),
+            Service::findOrFail((int) $data['service_id']),
+            Professional::findOrFail((int) $data['professional_id']),
             $this->parse($data['start']),
             AppointmentSource::Panel,
             $data['notes'] ?? null,

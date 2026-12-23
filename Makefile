@@ -2,7 +2,7 @@
 COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down seed logs ps config secrets chatwoot-setup chatwoot-smoke reminders up-core reindex test test-backend test-agent eval api-docs
+.PHONY: help up down seed logs ps config secrets chatwoot-setup chatwoot-smoke reminders up-core reindex test test-backend test-agent lint eval notices api-docs
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -60,6 +60,17 @@ test-backend: .env ## Backend tests, against the turnia_test database
 test-agent: .env ## Agent tests, without network or keys
 	$(COMPOSE) build agent
 	docker run --rm --user root -v "$(CURDIR)/agent:/src:ro" -w /src -e PYTHONDONTWRITEBYTECODE=1 turnia-agent sh -c "cd /srv && uv sync -q --frozen && cd /src && python -m pytest -q -p no:cacheprovider"
+
+AGENT_DEV := docker run --rm --user root -v "$(CURDIR):/repo:ro" -w /repo/agent -e PYTHONDONTWRITEBYTECODE=1 -e RUFF_NO_CACHE=true -e MYPY_CACHE_DIR=/tmp/mypy turnia-agent
+
+lint: .env ## Pint, Larastan, Ruff, mypy and SPDX headers
+	infra/scripts/check_spdx.sh
+	$(BACKEND_RUN) backend sh -c "composer install -q -n && vendor/bin/pint --test && vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+	$(COMPOSE) build agent
+	$(AGENT_DEV) sh -c "cd /srv && uv sync -q --frozen && cd /repo/agent && ruff check . && ruff format --check . && mypy"
+
+notices: ## Regenerate THIRD_PARTY_NOTICES.md (needs uv)
+	cd agent && uv run --frozen python ../infra/scripts/third_party_notices.py
 
 EVAL_RUN := EVAL_USER=$(shell id -u):$(shell id -g) $(COMPOSE) --profile eval
 

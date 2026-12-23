@@ -61,7 +61,7 @@ abstract class DemoTenantSeeder extends Seeder
     {
         $data = $this->tenant();
         if (Tenant::where('slug', $data['slug'])->exists()) {
-            $this->command->getOutput()->writeln("  {$data['slug']} already exists, skipped.");
+            $this->command?->getOutput()->writeln("  {$data['slug']} already exists, skipped.");
 
             return;
         }

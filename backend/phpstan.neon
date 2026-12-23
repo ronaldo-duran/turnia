@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+includes:
+    - vendor/larastan/larastan/extension.neon
+parameters:
+    paths:
+        - app
+        - database
+        - routes
+    level: 8

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Agent;
 use App\Http\Controllers\Controller;
 use App\Models\ChannelInbox;
 use App\Models\ServiceAccount;
+use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantScope;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ final class ChannelInboxController extends Controller
      */
     public function resolve(Request $request, string $provider, string $inbox): JsonResponse
     {
+        /** @var User|ServiceAccount|null $account Sanctum tokens belong to service accounts */
         $account = $request->user();
         abort_unless($account instanceof ServiceAccount && $account->tokenCan(ServiceAccount::ABILITY), 403);
 

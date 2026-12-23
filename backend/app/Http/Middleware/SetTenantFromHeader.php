@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Models\ServiceAccount;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ final readonly class SetTenantFromHeader
 
     public function handle(Request $request, Closure $next): Response
     {
+        /** @var User|ServiceAccount|null $account Sanctum tokens belong to service accounts */
         $account = $request->user();
         abort_unless($account instanceof ServiceAccount && $account->tokenCan(ServiceAccount::ABILITY), 403);
         abort_if($request->header('X-Tenant') === null, 400, 'Missing X-Tenant header.');

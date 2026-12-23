@@ -14,3 +14,17 @@ repos:
       - id: check-yaml
       - id: check-added-large-files
         args: [--maxkb=1024]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        files: ^agent/
+      - id: ruff-format
+        files: ^agent/
+  - repo: local
+    hooks:
+      - id: spdx
+        name: SPDX headers
+        entry: infra/scripts/check_spdx.sh
+        language: script
+        pass_filenames: false

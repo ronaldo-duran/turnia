@@ -45,8 +45,8 @@ final readonly class ClinicalHistoryPdf
         $records = ClinicalRecord::with(['author', 'addenda.author'])
             ->whereBelongsTo($subject)
             ->whereNotNull('signed_at')
-            ->when($from, fn ($q) => $q->where('occurred_at', '>=', $this->localMidnight($from, $tenant->timezone)))
-            ->when($to, fn ($q) => $q->where('occurred_at', '<', $this->localMidnight($to, $tenant->timezone)->addDay()))
+            ->when($from !== null, fn ($q) => $q->where('occurred_at', '>=', $this->localMidnight($from, $tenant->timezone)))
+            ->when($to !== null, fn ($q) => $q->where('occurred_at', '<', $this->localMidnight($to, $tenant->timezone)->addDay()))
             ->orderBy('occurred_at')
             ->get();
 
@@ -61,8 +61,8 @@ final readonly class ClinicalHistoryPdf
         return Pdf::loadHTML($this->html($user, $subject, $from, $to))->setPaper('letter')->output();
     }
 
-    private function localMidnight(CarbonInterface $date, string $timezone): CarbonImmutable
+    private function localMidnight(?CarbonInterface $date, string $timezone): CarbonImmutable
     {
-        return CarbonImmutable::parse($date->toDateString(), $timezone)->utc();
+        return CarbonImmutable::parse($date?->toDateString(), $timezone)->utc();
     }
 }

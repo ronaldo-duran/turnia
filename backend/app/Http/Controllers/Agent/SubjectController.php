@@ -39,7 +39,7 @@ final class SubjectController extends Controller
             'species' => ['nullable', 'string', 'max:60'],
             'breed' => ['nullable', 'string', 'max:60'],
         ]);
-        $subject = Contact::findOrFail($data['contact_id'])->subjects()->create([
+        $subject = Contact::findOrFail((int) $data['contact_id'])->subjects()->create([
             'type' => $data['type'],
             'name' => $data['name'],
             'birthdate' => $data['birthdate'] ?? null,
