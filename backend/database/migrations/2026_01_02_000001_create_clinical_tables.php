@@ -80,7 +80,7 @@ return new class extends Migration
         Tables::enumCheck('clinical_record_access_logs', 'action', ClinicalAccessAction::values());
 
         DB::unprepared(<<<'SQL'
-            CREATE FUNCTION forbid_signed_clinical_record_change() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION forbid_signed_clinical_record_change() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF OLD.signed_at IS NOT NULL THEN
                     RAISE EXCEPTION 'signed clinical records are append-only' USING ERRCODE = 'restrict_violation';
@@ -88,12 +88,12 @@ return new class extends Migration
                 RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
             END $$;
 
-            CREATE FUNCTION forbid_change() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION forbid_change() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 RAISE EXCEPTION '% is append-only', TG_TABLE_NAME USING ERRCODE = 'restrict_violation';
             END $$;
 
-            CREATE FUNCTION forbid_share_evidence_change() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION forbid_share_evidence_change() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF (NEW.evidence, NEW.authorized_at, NEW.subject_id, NEW.contact_id, NEW.recipient_name, NEW.recipient_email,
                     NEW.recipient_phone, NEW.scope, NEW.scope_from, NEW.scope_to)
