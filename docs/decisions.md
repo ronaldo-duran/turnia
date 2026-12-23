@@ -60,3 +60,16 @@ Formato ADR corto: contexto, decisión y consecuencias.
 
 **Decisión.** La autorización guarda el texto exacto del responsable, el destinatario y el alcance. Un trigger impide cambiarlos después. El flujo es `requested → approved_by_clinic → sent`, o `rejected`, y solo `owner` y `vet` lo procesan. El PDF incluye únicamente registros firmados dentro del alcance autorizado.
 **Consecuencias.** El correo se envía de forma síncrona para no dejar el PDF en la cola de Redis.
+
+## ADR-011: El solapamiento de citas lo impide la base de datos
+
+**Contexto.** Dos clientes pueden pedir el mismo horario a la vez, uno por WhatsApp y otro desde el panel. Verificar y luego insertar deja una ventana de carrera.
+**Decisión.** Una *exclusion constraint* de PostgreSQL sobre `(professional_id, tstzrange(starts_at, ends_at))`, con `btree_gist`, para toda cita no cancelada. Además, reservar toma un bloqueo de fila sobre el profesional.
+**Por qué ambas.** La constraint garantiza que no haya solapamiento pase lo que pase. El bloqueo hace cumplir también el *buffer*, que no está en el rango porque no es parte de la cita que ve el cliente.
+**Consecuencias.** `tstzrange` es semiabierto: dos citas consecutivas no chocan. Un test lanza varios procesos simultáneos y comprueba que solo uno gana.
+
+## ADR-012: Reglas de disponibilidad
+
+- El servicio debe terminar dentro del horario. El *buffer* puede pasar de la hora de cierre, porque solo protege la siguiente cita.
+- La anticipación mínima y la política de cancelación obligan al cliente, no al personal.
+- "Mañana" es antes de las 12:00 y "tarde" es desde las 12:00, en la zona del tenant.

@@ -21,6 +21,8 @@ class Service extends TenantModel
 {
     protected $fillable = ['name', 'description', 'duration_minutes', 'buffer_minutes', 'price', 'active'];
 
+    protected $attributes = ['active' => true, 'buffer_minutes' => 0];
+
     protected function casts(): array
     {
         return [

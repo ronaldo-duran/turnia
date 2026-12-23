@@ -22,6 +22,8 @@ class Professional extends TenantModel
 {
     protected $fillable = ['user_id', 'name', 'specialty', 'active'];
 
+    protected $attributes = ['active' => true];
+
     protected function casts(): array
     {
         return [
