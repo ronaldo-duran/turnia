@@ -13,6 +13,7 @@ use App\Models\Handoff;
 use App\Models\Reminder;
 use App\Support\LocalTime;
 use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 
 final class DashboardController extends Controller
@@ -33,7 +34,7 @@ final class DashboardController extends Controller
             'openHandoffs' => Handoff::where('status', HandoffStatus::Open)->count(),
             'dueReminders' => Reminder::where('status', ReminderStatus::Pending)->where('due_date', '<=', $today->addDays(7)->toDateString())->count(),
             'chart' => [
-                'labels' => $days->map(fn ($d) => $d->locale('es')->isoFormat('ddd D')),
+                'labels' => $days->map(fn (CarbonImmutable $d) => $d->isoFormat('ddd D')),
                 'values' => $days->map(fn ($d) => $perDay[$d->toDateString()] ?? 0),
             ],
         ]);

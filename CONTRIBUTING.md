@@ -18,6 +18,12 @@ La primera vez crea `.env` a partir de `.env.example`, con secretos locales alea
 make test
 ```
 
+```bash
+make lint
+```
+
+Las pruebas no necesitan red ni claves. Si cambias dependencias, ejecuta `make notices`. Si cambias el grafo, los prompts o las reglas, ejecuta `make eval`.
+
 ## Convenciones
 
 - **Idioma:** código, tablas, variables y commits en inglés; documentación de usuario en español.

@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: make config
+      - run: infra/scripts/check_spdx.sh
       - name: Databases and extensions are created
         run: |
           docker compose --env-file .env -f infra/docker-compose.yml up -d --wait postgres redis
@@ -46,6 +47,7 @@ jobs:
           extensions: pdo_pgsql
       - run: composer install --no-interaction --prefer-dist
       - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       - run: php artisan test
 
   frontend:
@@ -84,5 +86,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --frozen
+      - run: uv run --frozen ruff check . ../infra/scripts
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen mypy
       - run: uv run --frozen pytest
       - run: uv run --frozen python scripts/draw_graph.py --check
+      - name: Third-party licenses are compatible and listed
+        run: uv run --frozen python ../infra/scripts/third_party_notices.py --check

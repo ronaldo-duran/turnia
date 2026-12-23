@@ -21,7 +21,7 @@ class AppointmentFactory extends Factory
     {
         return [
             'subject_id' => Subject::factory(),
-            'contact_id' => fn (array $attributes) => Subject::findOrFail($attributes['subject_id'])->contact_id,
+            'contact_id' => fn (array $attributes) => Subject::findOrFail((int) $attributes['subject_id'])->contact_id,
             'professional_id' => Professional::factory(),
             'service_id' => Service::factory(),
             'starts_at' => now()->addDays(3)->startOfHour(),

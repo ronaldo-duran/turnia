@@ -31,7 +31,7 @@ x-backend: &backend
 
 # Chatwoot is a separate service: its official image, unmodified, reached only through its API and webhooks.
 x-chatwoot: &chatwoot
-  image: chatwoot/chatwoot:v4.21.0
+  image: chatwoot/chatwoot:v4.21.0-ce
   environment: &chatwoot-env
     RAILS_ENV: production
     NODE_ENV: production
@@ -79,7 +79,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.2-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -201,12 +201,12 @@ services:
     restart: unless-stopped
 
   chatwoot-redis:
-    image: redis:7-alpine
+    image: redis:7.2-alpine
     environment:
       REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD:?}
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
     volumes:
-      - chatwoot_redis_data:/data
+      - chatwoot_redis72_data:/data
     healthcheck:
       test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
       interval: 3s
@@ -250,6 +250,6 @@ services:
 
 volumes:
   chatwoot_postgres_data:
-  chatwoot_redis_data:
+  chatwoot_redis72_data:
   chatwoot_storage:
   postgres_data:

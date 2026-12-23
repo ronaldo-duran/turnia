@@ -38,8 +38,8 @@ final class AppointmentController extends Controller
         ]);
         $appointment = $this->booking->book(
             $this->ownedSubject($request, $data['subject_id']),
-            Service::findOrFail($data['service_id']),
-            Professional::findOrFail($data['professional_id']),
+            Service::findOrFail((int) $data['service_id']),
+            Professional::findOrFail((int) $data['professional_id']),
             CarbonImmutable::parse($data['starts_at']),
             AppointmentSource::Whatsapp,
             $data['notes'] ?? null,
@@ -67,7 +67,7 @@ final class AppointmentController extends Controller
             $this->ownedAppointment($request, $appointment),
             CarbonImmutable::parse($data['starts_at']),
             AppointmentSource::Whatsapp,
-            isset($data['professional_id']) ? Professional::findOrFail($data['professional_id']) : null,
+            isset($data['professional_id']) ? Professional::findOrFail((int) $data['professional_id']) : null,
         ));
     }
 
